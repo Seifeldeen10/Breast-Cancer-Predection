@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Dict, Any, List
 
 import pandas as pd
-import yaml
+
+from src.data import read_csv
 
 
 def load_tabular(file_path: Path) -> pd.DataFrame:
@@ -21,9 +22,9 @@ def load_tabular(file_path: Path) -> pd.DataFrame:
 
     ext = file_path.suffix.lower()
     if ext == ".csv":
-        return pd.read_csv(file_path)
+        return read_csv(file_path)
     if ext == ".tsv":
-        return pd.read_csv(file_path, sep="\t")
+        return read_csv(file_path, sep="\t")
     if ext in {".xls", ".xlsx"}:
         try:
             return pd.read_excel(file_path)

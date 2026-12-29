@@ -17,13 +17,14 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import streamlit as st
-from src.predict.predict import predict
+from src.predict.predict import load_metrics, predict
 from src.webapp.form_config import (
     BINARY_CONFIG,
-    CATEGORICAL_OPTIONS,
+    LAB_CONFIG,
     MULTI_CAT_CONFIG,
     NUMERIC_CONFIG,
     format_form_payload,
+    missing_required,
 )
 
 
@@ -40,8 +41,8 @@ st.title("🧬 Breast Cancer Risk – Research Prototype")
 
 st.write(
     "Please enter patient characteristics using the structured choices below. "
-    "Fields marked with **(*)** are primary indicators. Unselected or unknown fields "
-    "are handled cleanly by the model's preprocessing imputation pipeline."
+    "Fields marked with **(*)** are required. Other fields can be left empty, "
+    "but the prediction is less reliable when they are."
 )
 
 
@@ -313,12 +314,31 @@ with st.form(key="risk_form"):
             help=cfg["help"],
         )
 
+    # 5. Optional lab values
+    st.markdown("---")
+    st.subheader("5. Lab Values (optional)")
+    st.caption("Enter all five to use the more accurate lab model. If any is missing, all five are ignored.")
+    lab_cols = st.columns(2)
+    for i, (name, cfg) in enumerate(LAB_CONFIG.items()):
+        with lab_cols[i % 2]:
+            raw_inputs[name] = st.number_input(
+                label=cfg["label"],
+                min_value=cfg["min_value"],
+                max_value=cfg["max_value"],
+                step=cfg["step"],
+                value=None,
+                help=cfg["help"],
+            )
+
     submit = st.form_submit_button("Predict Risk", use_container_width=True)
 
 # ---------------------------------------------------------------------------
 # Prediction Execution & Results Display
 # ---------------------------------------------------------------------------
-if submit:
+missing = missing_required(raw_inputs) if submit else []
+if missing:
+    st.error(f"Please fill in: {', '.join(missing)}")
+elif submit:
     try:
         # Prepare payload with auto-calculated BMI and clean missing handling
         input_data = format_form_payload(raw_inputs)
@@ -339,7 +359,19 @@ if submit:
         else:
             st.error(f"### Predicted Risk Level: **{prediction}**")
 
-        st.write("#### Class Probabilities (Raw Model Scores)")
+        test = load_metrics()[result["model"]]["test"]
+        model_name = "Lab model" if result["model"] == "with_labs" else "Questionnaire model"
+        st.write(
+            f"**{model_name}** used. With every question answered, it is {test['accuracy']:.0%} accurate "
+            f"on held-out synthetic data and catches {test['recall']['High']:.0%} of high-risk cases."
+        )
+        blank = sum(value is None for name, value in raw_inputs.items() if name not in LAB_CONFIG)
+        if blank:
+            st.warning(f"{blank} question(s) were left blank, so expect lower accuracy than this.")
+        if result["ignored_labs"]:
+            st.warning("Some lab values were missing, so the ones you entered were not used.")
+
+        st.write("#### Model Scores (not real-world probabilities)")
         col_s1, col_s2, col_s3 = st.columns(3)
         cols_map = {"Low": col_s1, "Moderate": col_s2, "High": col_s3}
         for label, prob in scores.items():

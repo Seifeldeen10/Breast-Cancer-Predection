@@ -3,57 +3,56 @@
 **Rows:** 30000, **Columns:** 47  
 
 ## Column Overview
-- `Patient_ID`: object
+- `Patient_ID`: str
 - `Age`: int64
-- `Gender`: object
+- `Gender`: str
 - `Height_cm`: float64
 - `Weight_kg`: float64
 - `BMI`: float64
-- `Menopausal_Status`: object
+- `Menopausal_Status`: str
 - `Age_First_Menstruation`: int64
 - `Age_First_Pregnancy`: int64
 - `Parity`: int64
-- `Breastfeeding_History`: object
-- `Family_History`: object
-- `BRCA_Mutation`: object
-- `Previous_Benign_Breast_Disease`: object
-- `Hormone_Replacement_Therapy`: object
-- `Oral_Contraceptive_Use`: object
-- `Smoking_Status`: object
-- `Alcohol_Intake`: object
-- `Physical_Activity`: object
-- `Diet_Quality`: object
+- `Breastfeeding_History`: str
+- `Family_History`: str
+- `BRCA_Mutation`: str
+- `Previous_Benign_Breast_Disease`: str
+- `Hormone_Replacement_Therapy`: str
+- `Oral_Contraceptive_Use`: str
+- `Smoking_Status`: str
+- `Alcohol_Intake`: str
+- `Physical_Activity`: str
+- `Diet_Quality`: str
 - `Sleep_Hours`: float64
-- `Stress_Level`: object
-- `Diabetes`: object
-- `Hypertension`: object
-- `Breast_Density`: object
-- `Previous_Radiation_Exposure`: object
+- `Stress_Level`: str
+- `Diabetes`: str
+- `Hypertension`: str
+- `Breast_Density`: str
+- `Previous_Radiation_Exposure`: str
 - `Age_Menopause`: int64
 - `Estrogen_Level`: float64
 - `Progesterone_Level`: float64
 - `CA15_3`: float64
 - `CEA_Level`: float64
 - `Tumor_Size_mm`: int64
-- `Tumor_Location`: object
-- `Tumor_Shape`: object
-- `Tumor_Margin`: object
-- `Calcification`: object
+- `Tumor_Location`: str
+- `Tumor_Shape`: str
+- `Tumor_Margin`: str
+- `Calcification`: str
 - `Lymph_Node_Involvement`: int64
 - `Mammography_BIRADS`: int64
-- `Ultrasound_Result`: object
-- `MRI_Result`: object
+- `Ultrasound_Result`: str
+- `MRI_Result`: str
 - `Ki67_Index`: float64
-- `HER2_Status`: object
-- `ER_Status`: object
-- `PR_Status`: object
+- `HER2_Status`: str
+- `ER_Status`: str
+- `PR_Status`: str
 - `Genomic_Risk_Score`: float64
-- `Breast_Cancer_Risk`: object
-- `Cancer_Severity`: object
+- `Breast_Cancer_Risk`: str
+- `Cancer_Severity`: str
 
 ## Missing Values
-- `Alcohol_Intake`: 13536 missing (45.12%)
-- `Calcification`: 14104 missing (47.01%)
+_No missing values detected._
 
 ## Duplicate Rows
 - 0 duplicate rows detected
@@ -69,7 +68,7 @@
 - `Hormone_Replacement_Therapy`: 2 unique values (sample: Yes, No)
 - `Oral_Contraceptive_Use`: 2 unique values (sample: No, Yes)
 - `Smoking_Status`: 3 unique values (sample: Never, Current, Former)
-- `Alcohol_Intake`: 3 unique values (sample: Moderate, Low, High)
+- `Alcohol_Intake`: 4 unique values (sample: Moderate, None, Low, High)
 - `Physical_Activity`: 3 unique values (sample: Moderate, Low, High)
 - `Diet_Quality`: 3 unique values (sample: Poor, Fair, Good)
 - `Stress_Level`: 3 unique values (sample: Low, Moderate, High)
@@ -80,7 +79,7 @@
 - `Tumor_Location`: 6 unique values (sample: Upper Outer Quadrant, Not Applicable, Lower Inner Quadrant, Lower Outer Quadrant, Upper Inner Quadrant, Subareolar)
 - `Tumor_Shape`: 4 unique values (sample: Irregular, Not Applicable, Round, Oval)
 - `Tumor_Margin`: 6 unique values (sample: Spiculated, Not Applicable, Microlobulated, Obscured, Ill-defined, Circumscribed)
-- `Calcification`: 4 unique values (sample: Fine Linear, Coarse Popcorn, Pleomorphic, Amorphous)
+- `Calcification`: 5 unique values (sample: Fine Linear, Coarse Popcorn, None, Pleomorphic, Amorphous)
 - `Ultrasound_Result`: 4 unique values (sample: Highly Suggestive of Malignancy, Normal, Suspicious, Benign)
 - `MRI_Result`: 4 unique values (sample: Highly Suggestive of Malignancy, Normal, Suspicious, Benign)
 - `HER2_Status`: 3 unique values (sample: Positive, Not Applicable, Negative)
@@ -158,7 +157,7 @@
   - Former: 7579
   - Current: 4527
 - `Alcohol_Intake` distribution:
-  - nan: 13536
+  - None: 13536
   - Low: 10429
   - Moderate: 4552
   - High: 1483
@@ -208,7 +207,7 @@
   - Obscured: 2976
   - Circumscribed: 1057
 - `Calcification` distribution:
-  - nan: 14104
+  - None: 14104
   - Pleomorphic: 6023
   - Fine Linear: 5133
   - Amorphous: 3758

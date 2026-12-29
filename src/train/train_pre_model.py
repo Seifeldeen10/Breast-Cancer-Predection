@@ -1,127 +1,116 @@
-# src/train/train_pre_model.py
-"""Train the pre‑diagnosis risk model.
+"""Train the two risk models used by the web app.
 
-This script trains a scikit‑learn pipeline using only the features listed in
-`config/pre_risk_features.yaml`. The resulting pipeline is saved as
-`models/risk_pre_pipeline.pkl` and a companion metrics JSON is written to
-`models/risk_pre_metrics.json`.
+* questionnaire: only what the form always asks for.
+* with_labs: the same inputs plus five lab values.
+
+Models are compared with cross-validation on the training split. The test split is
+used once, to report the chosen model. Run with: python -m src.train.train_pre_model
 """
 
 import json
-from pathlib import Path
-import pandas as pd
+
 import joblib
-from sklearn.model_selection import train_test_split
+import pandas as pd
+import sklearn
 from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
-    accuracy_score,
-    balanced_accuracy_score,
-    f1_score,
-    precision_score,
-    recall_score,
-    confusion_matrix,
+    accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score, recall_score, roc_auc_score,
 )
+from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-# ---------------------------------------------------------------------------
-# Paths
-# ---------------------------------------------------------------------------
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_PATH = PROJECT_ROOT / "data" / "raw" / "BCRSD_30K.csv"
+from src.data import PROJECT_ROOT, TARGET, load_dataset, load_feature_lists
+
 MODEL_DIR = PROJECT_ROOT / "models"
-MODEL_DIR.mkdir(exist_ok=True)
-MODEL_PATH = MODEL_DIR / "risk_pre_pipeline.pkl"
-METRICS_PATH = MODEL_DIR / "risk_pre_metrics.json"
-FEATURES_PATH = PROJECT_ROOT / "config" / "pre_risk_features.yaml"
+LABELS = ["Low", "Moderate", "High"]
+SEED = 42
+# Prefer the simplest model whose macro-F1 is within this margin of the best one.
+TOLERANCE = 0.01
 
-# ---------------------------------------------------------------------------
-# Load data and feature list
-# ---------------------------------------------------------------------------
-df = pd.read_csv(DATA_PATH)
-TARGET_COL = "Breast_Cancer_Risk"
-EXCLUDE = ["Patient_ID", "Cancer_Severity", TARGET_COL]
 
-# Load approved pre‑risk feature names (YAML)
-import yaml
-with open(FEATURES_PATH, "r", encoding="utf-8") as f:
-    cfg = yaml.safe_load(f)
-pre_features = cfg["pre_risk_features"]
+def build_pipeline(X: pd.DataFrame, clf) -> Pipeline:
+    numeric = X.select_dtypes(include="number").columns.tolist()
+    categorical = [c for c in X.columns if c not in numeric]
+    preprocess = ColumnTransformer([
+        ("num", Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())]), numeric),
+        ("cat", Pipeline([
+            ("imputer", SimpleImputer(strategy="most_frequent")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+        ]), categorical),
+    ])
+    return Pipeline([("preprocess", preprocess), ("clf", clf)])
 
-# Ensure the listed features exist in the dataset
-missing = set(pre_features) - set(df.columns)
-if missing:
-    raise ValueError(f"Pre‑risk feature list contains columns not present in the data: {missing}")
 
-X = df[pre_features]
-y = df[TARGET_COL]
-
-# Determine column types
-numeric_features = X.select_dtypes(include=["int64", "float64"]).columns.tolist()
-categorical_features = X.select_dtypes(include=["object"]).columns.tolist()
-
-# Preprocess pipelines
-numeric_transformer = Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())])
-categorical_transformer = Pipeline([("imputer", SimpleImputer(strategy="most_frequent")), ("onehot", OneHotEncoder(handle_unknown="ignore"))])
-preprocess = ColumnTransformer([
-    ("num", numeric_transformer, numeric_features),
-    ("cat", categorical_transformer, categorical_features),
-])
-
-# Split (stratified)
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-# Models
-log_reg = LogisticRegression(max_iter=1000)
-rf = RandomForestClassifier(n_estimators=200, random_state=42, n_jobs=-1)
-log_pipe = Pipeline([("preprocess", preprocess), ("clf", log_reg)])
-rf_pipe = Pipeline([("preprocess", preprocess), ("clf", rf)])
-
-# Train
-log_pipe.fit(X_train, y_train)
-rf_pipe.fit(X_train, y_train)
-
-# Evaluation helper
-def evaluate(pipe, X, y):
-    preds = pipe.predict(X)
+def candidates() -> dict:
+    """Candidate classifiers, simplest first. Balanced weights help catch high-risk cases."""
     return {
-        "accuracy": accuracy_score(y, preds),
-        "balanced_accuracy": balanced_accuracy_score(y, preds),
-        "macro_f1": f1_score(y, preds, average="macro"),
-        "precision_per_class": precision_score(y, preds, average=None, zero_division=0).tolist(),
-        "recall_per_class": recall_score(y, preds, average=None, zero_division=0).tolist(),
-        "confusion_matrix": confusion_matrix(y, preds).tolist(),
-        "class_labels": pipe.named_steps["clf"].classes_.tolist(),
+        "logistic_regression": LogisticRegression(max_iter=2000, class_weight="balanced"),
+        "random_forest": RandomForestClassifier(
+            n_estimators=200, min_samples_leaf=3, class_weight="balanced", random_state=SEED, n_jobs=-1),
+        "gradient_boosting": HistGradientBoostingClassifier(
+            learning_rate=0.05, max_iter=200, l2_regularization=1.0, class_weight="balanced", random_state=SEED),
     }
 
-log_metrics = evaluate(log_pipe, X_test, y_test)
-rf_metrics = evaluate(rf_pipe, X_test, y_test)
 
-# Choose best by macro_f1
-best_pipe = rf_pipe if rf_metrics["macro_f1"] >= log_metrics["macro_f1"] else log_pipe
-best_metrics = rf_metrics if rf_metrics["macro_f1"] >= log_metrics["macro_f1"] else log_metrics
+def evaluate(pipe: Pipeline, X, y) -> dict:
+    pred = pipe.predict(X)
+    recalls = recall_score(y, pred, labels=LABELS, average=None)
+    return {
+        "accuracy": accuracy_score(y, pred),
+        "balanced_accuracy": balanced_accuracy_score(y, pred),
+        "macro_f1": f1_score(y, pred, average="macro"),
+        "roc_auc_ovr": roc_auc_score(y, pipe.predict_proba(X), multi_class="ovr"),
+        "recall": dict(zip(LABELS, recalls.tolist())),
+        "confusion_matrix": confusion_matrix(y, pred, labels=LABELS).tolist(),
+    }
 
-# Save pipeline and metrics
-joblib.dump(best_pipe, MODEL_PATH)
-output = {
-    "logistic_regression": log_metrics,
-    "random_forest": rf_metrics,
-    "selected_model": "random_forest" if best_pipe is rf_pipe else "logistic_regression",
-    "selected_metrics": best_metrics,
-    "feature_columns": pre_features,
-    "numeric_features": numeric_features,
-    "categorical_features": categorical_features,
-    "random_state": 42,
-    "train_test_split": {"test_size": 0.2, "stratify": True},
-}
-with open(METRICS_PATH, "w", encoding="utf-8") as f:
-    json.dump(output, f, indent=2)
 
-print("Pre-risk model training complete.")
-print("Pipeline saved to", MODEL_PATH)
-print("Metrics saved to", METRICS_PATH)
+def train_variant(name: str, X_train, X_test, y_train, y_test) -> dict:
+    cv = StratifiedKFold(5, shuffle=True, random_state=SEED)
+    scores = {}
+    for model, clf in candidates().items():
+        res = cross_validate(build_pipeline(X_train, clf), X_train, y_train, cv=cv, scoring=["accuracy", "f1_macro"])
+        scores[model] = {
+            "accuracy": res["test_accuracy"].mean(),
+            "macro_f1": res["test_f1_macro"].mean(),
+            "macro_f1_std": res["test_f1_macro"].std(),
+        }
+    best = max(s["macro_f1"] for s in scores.values())
+    chosen = next(m for m, s in scores.items() if s["macro_f1"] >= best - TOLERANCE)
+    pipe = build_pipeline(X_train, candidates()[chosen]).fit(X_train, y_train)
+    joblib.dump(pipe, MODEL_DIR / f"risk_{name}.joblib", compress=3)
+    return {
+        "selected_model": chosen,
+        "features": X_train.columns.tolist(),
+        "cross_validation": scores,
+        "test": evaluate(pipe, X_test, y_test),
+    }
+
+
+def main() -> None:
+    MODEL_DIR.mkdir(exist_ok=True)
+    questionnaire, labs = load_feature_lists()
+    df = load_dataset()
+    y = df[TARGET]
+    X_train, X_test, y_train, y_test = train_test_split(
+        df[questionnaire + labs], y, test_size=0.2, random_state=SEED, stratify=y)
+    metrics = {
+        "scikit_learn_version": sklearn.__version__,
+        "labels": LABELS,
+        "test_rows": len(y_test),
+        "majority_class_accuracy": float((y_test == y_train.mode()[0]).mean()),
+    }
+    for name, cols in {"questionnaire": questionnaire, "with_labs": questionnaire + labs}.items():
+        metrics[name] = train_variant(name, X_train[cols], X_test[cols], y_train, y_test)
+        test = metrics[name]["test"]
+        print(f"{name}: {metrics[name]['selected_model']}, accuracy {test['accuracy']:.3f}, "
+              f"macro-F1 {test['macro_f1']:.3f}, high-risk recall {test['recall']['High']:.3f}")
+    (MODEL_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

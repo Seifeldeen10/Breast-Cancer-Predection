@@ -1,8 +1,9 @@
-# config/pre_risk_features.yaml
-# List of features that are available before any imaging or tumor measurements.
-# These are the approved inputs for the research risk prototype.
+# Inputs that do not come from tumor measurements or diagnostic imaging results.
+#
+# questionnaire_features: everything the web form always asks for (BMI is calculated).
+# lab_features: optional values. The lab model is used only when all of them are given.
 
-pre_risk_features:
+questionnaire_features:
   - Age
   - Gender
   - Height_cm
@@ -28,6 +29,8 @@ pre_risk_features:
   - Hypertension
   - Breast_Density
   - Previous_Radiation_Exposure
+
+lab_features:
   - Estrogen_Level
   - Progesterone_Level
   - CA15_3

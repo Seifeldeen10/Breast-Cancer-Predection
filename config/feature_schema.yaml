@@ -85,7 +85,7 @@ features:
 
   Alcohol_Intake:
     type: categorical
-    allowed_values: ["Low", "Moderate", "High"]
+    allowed_values: ["None", "Low", "Moderate", "High"]
     description: Reported alcohol consumption level.
 
   Physical_Activity:
@@ -127,3 +127,21 @@ features:
     type: categorical
     allowed_values: ["No", "Yes"]
     description: Prior radiation exposure to the breast area.
+
+# Optional. Used only when all five values are supplied.
+lab_features:
+  Estrogen_Level:
+    type: numeric
+    description: Estrogen level, in the dataset's own scale.
+  Progesterone_Level:
+    type: numeric
+    description: Progesterone level, in the dataset's own scale.
+  CA15_3:
+    type: numeric
+    description: CA 15-3 tumor marker, in the dataset's own scale.
+  CEA_Level:
+    type: numeric
+    description: CEA tumor marker, in the dataset's own scale.
+  Genomic_Risk_Score:
+    type: numeric
+    description: Synthetic genomic risk score (0-100).

@@ -1,38 +1,41 @@
-# Model Design Documentation
+# Model Design Notes
 
-## Prediction Task Definition
-- **Target column**: `Breast_Cancer_Risk`
-- **Target categories**: `Low`, `Moderate`, `High`
-- **Input features**: All columns in `BCRSD_30K.csv` except:
-  - `Patient_ID` (unique identifier, not predictive)
-  - `Cancer_Severity` (derived outcome label, excluded to avoid leakage)
-  - `Breast_Cancer_Risk` (the target itself)
+## Task
 
-## Feature Selection Rationale
-The remaining 44 columns represent pre‑diagnostic patient characteristics such as:
-- Demographics (Age, Gender, Height_cm, Weight_kg, BMI)
-- Reproductive history (Menopausal_Status, Age_First_Menstruation, Age_First_Pregnancy, Parity, Breastfeeding_History)
-- Family / genetic factors (Family_History, BRCA_Mutation, Previous_Benign_Breast_Disease)
-- Lifestyle (Hormone_Replacement_Therapy, Oral_Contraceptive_Use, Smoking_Status, Alcohol_Intake, Physical_Activity, Diet_Quality, Sleep_Hours, Stress_Level)
-- Clinical measurements (Diabetes, Hypertension, Breast_Density, Previous_Radiation_Exposure, Age_Menopause, Estrogen_Level, Progesterone_Level, CA15_3, CEA_Level, Tumor_Size_mm, Tumor_Location, Tumor_Shape, Tumor_Margin, Calcification, Lymph_Node_Involvement, Mammography_BIRADS, Ultrasound_Result, MRI_Result, Ki67_Index, HER2_Status, ER_Status, PR_Status, Genomic_Risk_Score)
+Predict `Breast_Cancer_Risk` (`Low`, `Moderate`, `High`) from the synthetic BCRSD-30K dataset.
 
-All these variables are collected **before** any breast‑cancer diagnosis and are therefore legitimate predictors for the synthetic risk label.
+## Why there are two models
 
-## Leakage Assessment
-- **`Cancer_Severity`** directly mirrors the target (synthetic stage label) and was removed from the feature set.
-- No other column encodes post‑diagnosis information (e.g., treatment or outcome). Thus the risk of target leakage is minimal.
+The first version trained one random forest on 30 inputs and reported 88% accuracy. The web form never asked for five of those inputs (estrogen, progesterone, CA 15-3, CEA and the genomic risk score), so the app filled them with median values. Three of them were the model's most important inputs.
 
-## Modeling Choices
-- **Baseline**: Multinomial Logistic Regression (simple linear model).
-- **Strong model**: Random Forest (captures non‑linear interactions, handles mixed data types).
-- Both models share the same preprocessing pipeline (median imputation + scaling for numeric features, most‑frequent imputation + one‑hot encoding for categoricals).
-- Model selection is based on **macro‑F1**; the higher‑scoring model is persisted.
+Measured on the same 6,000 test records:
 
-## Reproducibility
-- Fixed random seed = 42 for train/test split and model initialization.
-- Stratified split (80 % train / 20 % test) preserves class distribution.
-- Entire preprocessing + classifier pipeline is saved as `models/risk_pipeline.pkl`.
-- All relevant metadata (feature list, numeric/categorical splits, random seed, split parameters, evaluation metrics) are stored in `models/risk_metrics.json`.
+| Setup | Accuracy | High-risk cases caught |
+|---|---|---|
+| Old model, all 30 inputs | 88.4% | 84.0% |
+| Old model, as the app used it | 32.2% | 2.1% |
+| New questionnaire model | 63.9% | 72.1% |
+| New lab model, all 30 inputs | 88.0% | 86.5% |
 
-## Usage Disclaimer
-> **Research prototype:** The `Breast_Cancer_Risk` labels are synthetic. This tool **must not** be used for clinical screening, diagnosis, treatment, or decision‑making.
+The app now chooses a model that matches the values it actually has.
+
+## Inputs
+
+- **Questionnaire (25):** listed in `config/pre_risk_features.yaml`.
+- **Labs (5):** used only when all five are present.
+- **Excluded:** `Patient_ID`, `Cancer_Severity`, and all tumor, imaging-result and receptor columns, because they describe a tumor or its diagnosis.
+
+## Data fix
+
+pandas reads the text "None" as missing by default. In `Alcohol_Intake`, "None" means a non-drinker and covers 13,536 of the 30,000 records. `src/data.py` now keeps it as a category, and the form offers it as an answer.
+
+`reports/eda_summary.*` was generated before this fix and still counts these values as missing.
+
+## Training
+
+- Stratified 80/20 split, random seed 42.
+- Numeric inputs: median imputation and scaling. Categorical inputs: most frequent value and one-hot encoding.
+- Balanced class weights, to catch more high-risk cases.
+- Logistic regression, random forest and gradient boosting compared with 5-fold cross-validation on the training split.
+- The simplest model within 0.01 macro-F1 of the best is selected.
+- The new models' test results are computed once, after selection.

@@ -1,0 +1,165 @@
+{
+  "scikit_learn_version": "1.9.1",
+  "labels": [
+    "Low",
+    "Moderate",
+    "High"
+  ],
+  "test_rows": 6000,
+  "majority_class_accuracy": 0.44,
+  "questionnaire": {
+    "selected_model": "logistic_regression",
+    "features": [
+      "Age",
+      "Gender",
+      "Height_cm",
+      "Weight_kg",
+      "BMI",
+      "Menopausal_Status",
+      "Age_First_Menstruation",
+      "Age_First_Pregnancy",
+      "Parity",
+      "Breastfeeding_History",
+      "Family_History",
+      "BRCA_Mutation",
+      "Previous_Benign_Breast_Disease",
+      "Hormone_Replacement_Therapy",
+      "Oral_Contraceptive_Use",
+      "Smoking_Status",
+      "Alcohol_Intake",
+      "Physical_Activity",
+      "Diet_Quality",
+      "Sleep_Hours",
+      "Stress_Level",
+      "Diabetes",
+      "Hypertension",
+      "Breast_Density",
+      "Previous_Radiation_Exposure"
+    ],
+    "cross_validation": {
+      "logistic_regression": {
+        "accuracy": 0.63475,
+        "macro_f1": 0.6262801028572136,
+        "macro_f1_std": 0.005120050068308821
+      },
+      "random_forest": {
+        "accuracy": 0.6162916666666666,
+        "macro_f1": 0.6043798547353135,
+        "macro_f1_std": 0.004360557333878737
+      },
+      "gradient_boosting": {
+        "accuracy": 0.6227916666666667,
+        "macro_f1": 0.616293489923355,
+        "macro_f1_std": 0.004725630469289966
+      }
+    },
+    "test": {
+      "accuracy": 0.6385,
+      "balanced_accuracy": 0.6338706419029,
+      "macro_f1": 0.6313520928626514,
+      "roc_auc_ovr": 0.8102121530526271,
+      "recall": {
+        "Low": 0.7098484848484848,
+        "Moderate": 0.47043010752688175,
+        "High": 0.7213333333333334
+      },
+      "confusion_matrix": [
+        [
+          1874,
+          676,
+          90
+        ],
+        [
+          575,
+          875,
+          410
+        ],
+        [
+          78,
+          340,
+          1082
+        ]
+      ]
+    }
+  },
+  "with_labs": {
+    "selected_model": "logistic_regression",
+    "features": [
+      "Age",
+      "Gender",
+      "Height_cm",
+      "Weight_kg",
+      "BMI",
+      "Menopausal_Status",
+      "Age_First_Menstruation",
+      "Age_First_Pregnancy",
+      "Parity",
+      "Breastfeeding_History",
+      "Family_History",
+      "BRCA_Mutation",
+      "Previous_Benign_Breast_Disease",
+      "Hormone_Replacement_Therapy",
+      "Oral_Contraceptive_Use",
+      "Smoking_Status",
+      "Alcohol_Intake",
+      "Physical_Activity",
+      "Diet_Quality",
+      "Sleep_Hours",
+      "Stress_Level",
+      "Diabetes",
+      "Hypertension",
+      "Breast_Density",
+      "Previous_Radiation_Exposure",
+      "Estrogen_Level",
+      "Progesterone_Level",
+      "CA15_3",
+      "CEA_Level",
+      "Genomic_Risk_Score"
+    ],
+    "cross_validation": {
+      "logistic_regression": {
+        "accuracy": 0.8742916666666666,
+        "macro_f1": 0.869003555286889,
+        "macro_f1_std": 0.0026741444400715645
+      },
+      "random_forest": {
+        "accuracy": 0.8784583333333333,
+        "macro_f1": 0.873840717696235,
+        "macro_f1_std": 0.0029836368775849023
+      },
+      "gradient_boosting": {
+        "accuracy": 0.8775000000000001,
+        "macro_f1": 0.8724863489586948,
+        "macro_f1_std": 0.003302625419912631
+      }
+    },
+    "test": {
+      "accuracy": 0.8805,
+      "balanced_accuracy": 0.8743071032909743,
+      "macro_f1": 0.8744282920935754,
+      "roc_auc_ovr": 0.9658210076911167,
+      "recall": {
+        "Low": 0.9178030303030303,
+        "Moderate": 0.8397849462365592,
+        "High": 0.8653333333333333
+      },
+      "confusion_matrix": [
+        [
+          2423,
+          217,
+          0
+        ],
+        [
+          143,
+          1562,
+          155
+        ],
+        [
+          0,
+          202,
+          1298
+        ]
+      ]
+    }
+  }
+}

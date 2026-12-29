@@ -1,17 +1,10 @@
 import pytest
-import json
-from pathlib import Path
-import joblib
-import numpy as np
 
-# Fixture from conftest ensures model is trained
+from src.predict.predict import LAB_FEATURES
 
-def load_pipeline():
-    project_root = Path(__file__).resolve().parents[1]
-    model_path = project_root / "models" / "risk_pre_pipeline.pkl"
-    return joblib.load(model_path)
 
 def load_schema():
+    from pathlib import Path
     project_root = Path(__file__).resolve().parents[1]
     schema_path = project_root / "config" / "feature_schema.yaml"
     import yaml
@@ -20,7 +13,6 @@ def load_schema():
 
 def test_predict_valid_input():
     """A valid minimal input should produce a prediction dict with scores."""
-    pipeline = load_pipeline()
     schema = load_schema()
     # Build a minimal valid input using the first value of each feature; numeric -> 0, categorical -> placeholder
     input_data = {}
@@ -34,8 +26,8 @@ def test_predict_valid_input():
     assert isinstance(result, dict)
     assert "prediction" in result and "scores" in result
     assert isinstance(result["scores"], dict)
-    classes = pipeline.named_steps["clf"].classes_
-    assert set(result["scores"].keys()) == set(classes)
+    assert set(result["scores"]) == {"Low", "Moderate", "High"}
+    assert result["model"] == "questionnaire"
 
 def test_predict_missing_required_feature():
     """Missing a required feature should raise ValueError."""
@@ -79,3 +71,25 @@ def test_predict_unseen_categorical_allowed():
             input_data[name] = "UNSEEN_CATEGORY_VALUE"
     result = predict(input_data)
     assert "prediction" in result and "scores" in result
+
+
+def test_model_choice_depends_on_complete_labs():
+    """The lab model is used only when all lab values are present."""
+    from src.predict.predict import predict
+    base = {k: None for k in load_schema()}
+    labs = {k: 10 for k in LAB_FEATURES}
+    assert predict({**base, **labs})["model"] == "with_labs"
+
+    partial = {**labs, "CEA_Level": None}
+    result = predict({**base, **partial})
+    assert result["model"] == "questionnaire"
+    assert set(result["ignored_labs"]) == set(LAB_FEATURES) - {"CEA_Level"}
+    assert result["scores"] == predict(base)["scores"]
+
+
+def test_higher_risk_profile_scores_higher():
+    from src.predict.predict import predict
+    base = {k: None for k in load_schema()}
+    low = predict({**base, "Age": 30, "Family_History": "No", "BRCA_Mutation": "No"})
+    high = predict({**base, "Age": 75, "Family_History": "Yes", "BRCA_Mutation": "Yes"})
+    assert high["scores"]["High"] > low["scores"]["High"]

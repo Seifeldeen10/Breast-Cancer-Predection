@@ -5,18 +5,22 @@
 - reports/eda_distributions.png (Age histogram for both datasets)
 """
 
-import pathlib
 import json
+import pathlib
+import sys
 import pandas as pd
 import matplotlib.pyplot as plt
 
-ROOT = pathlib.Path("s:/Personal Projects/Breast Cancer Predection")
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from src.data import read_csv  # noqa: E402
+
 RAW_DIR = ROOT / "data" / "raw"
 REPORTS_DIR = ROOT / "reports"
 REPORTS_DIR.mkdir(exist_ok=True)
 
 def load(name: str) -> pd.DataFrame:
-    return pd.read_csv(RAW_DIR / name)
+    return read_csv(RAW_DIR / name)
 
 datasets = {
     "BCRSD_30K.csv": load("BCRSD_30K.csv"),

@@ -25,7 +25,7 @@ CATEGORICAL_OPTIONS: Dict[str, List[str]] = {
     "Hormone_Replacement_Therapy": ["No", "Yes"],
     "Oral_Contraceptive_Use": ["No", "Yes"],
     "Smoking_Status": ["Never", "Former", "Current"],
-    "Alcohol_Intake": ["Low", "Moderate", "High"],
+    "Alcohol_Intake": ["None", "Low", "Moderate", "High"],
     "Physical_Activity": ["Low", "Moderate", "High"],
     "Diet_Quality": ["Poor", "Fair", "Good"],
     "Stress_Level": ["Low", "Moderate", "High"],
@@ -116,7 +116,7 @@ MULTI_CAT_CONFIG: Dict[str, Dict[str, Any]] = {
     "Alcohol_Intake": {
         "label": "Alcohol Intake",
         "options": CATEGORICAL_OPTIONS["Alcohol_Intake"],
-        "help": "Reported alcohol consumption level. Leave unselected if non-drinker or unrecorded.",
+        "help": "Reported alcohol consumption level. Choose 'None' for non-drinkers.",
         "required": False,
     },
     "Physical_Activity": {
@@ -228,6 +228,30 @@ NUMERIC_CONFIG: Dict[str, Dict[str, Any]] = {
         "required": False,
     },
 }
+
+
+# Optional lab values. The dataset does not document units, so the form shows its ranges.
+LAB_CONFIG: Dict[str, Dict[str, Any]] = {
+    "Estrogen_Level": {"label": "Estrogen level", "min_value": 0.0, "max_value": 300.0, "step": 1.0,
+                       "help": "Dataset range: 5.0–279.9, median 18.6."},
+    "Progesterone_Level": {"label": "Progesterone level", "min_value": 0.0, "max_value": 20.0, "step": 0.1,
+                           "help": "Dataset range: 0.05–14.12, median 0.27."},
+    "CA15_3": {"label": "CA 15-3", "min_value": 0.0, "max_value": 250.0, "step": 1.0,
+               "help": "Dataset range: 5.0–250.0, median 29.0."},
+    "CEA_Level": {"label": "CEA", "min_value": 0.0, "max_value": 60.0, "step": 0.1,
+                  "help": "Dataset range: 0.1–60.0, median 4.7."},
+    "Genomic_Risk_Score": {"label": "Genomic risk score", "min_value": 0.0, "max_value": 100.0, "step": 1.0,
+                           "help": "Synthetic score from 0 to 100, median 22.8."},
+}
+
+# The form will not predict without these.
+REQUIRED_FIELDS = [name for cfg in (NUMERIC_CONFIG, BINARY_CONFIG) for name, c in cfg.items() if c["required"]]
+
+
+def missing_required(raw_inputs: Dict[str, Any]) -> List[str]:
+    """Return the labels of required fields that were left empty."""
+    labels = {**NUMERIC_CONFIG, **BINARY_CONFIG}
+    return [labels[f]["label"] for f in REQUIRED_FIELDS if raw_inputs.get(f) is None]
 
 
 def calculate_bmi(height_cm: Optional[float], weight_kg: Optional[float]) -> Optional[float]:

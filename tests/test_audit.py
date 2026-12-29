@@ -5,23 +5,19 @@ import pytest
 
 from src.audit.audit import audit_file
 
-TEST_DATA_DIR = pathlib.Path(__file__).parent / "data"
+# Five rows: one missing age, one missing outcome and one duplicate row.
+SYNTHETIC_CSV = "id,age,group,outcome\n1,40,A,yes\n1,40,A,yes\n2,,B,no\n3,55,None,no\n4,61,A,\n"
+
 
 @pytest.fixture
-def synthetic_csv_path() -> pathlib.Path:
-    return TEST_DATA_DIR / "synthetic.csv"
+def synthetic_csv_path(tmp_path) -> pathlib.Path:
+    path = tmp_path / "synthetic.csv"
+    path.write_text(SYNTHETIC_CSV)
+    return path
 
-def _ensure_output_dir() -> pathlib.Path:
-    """Create a writable temporary directory within the repository.
-    Returns the path to the directory.
-    """
-    out_dir = pathlib.Path(__file__).parent / "tmp"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    return out_dir
 
-def test_audit_generates_reports(synthetic_csv_path):
-    # Run audit on synthetic CSV, output to a repo‑local temporary directory
-    out_dir = _ensure_output_dir()
+def test_audit_generates_reports(synthetic_csv_path, tmp_path):
+    out_dir = tmp_path
     reports = audit_file(str(synthetic_csv_path), output_dir=str(out_dir))
     # Verify both JSON and MD reports exist
     assert reports["json"].exists()
@@ -34,17 +30,18 @@ def test_audit_generates_reports(synthetic_csv_path):
     # Missing values should be detected (age for row 3, outcome for row 5)
     assert "age" in data["missing"]
     assert data["missing"]["age"]["count"] == 1
-    # Duplicate rows (row 2 appears twice)
+    assert "group" not in data["missing"]  # "None" is a real value
+    # Duplicate rows
     assert data["duplicate_rows"] == 1
     # Identifier flag is optional based on explicit ID column detection; no hard assertion needed
 
-def test_missing_file_error():
-    out_dir = _ensure_output_dir()
+def test_missing_file_error(tmp_path):
+    out_dir = tmp_path
     with pytest.raises(FileNotFoundError):
         audit_file("nonexistent_file.csv", output_dir=str(out_dir))
 
-def test_unsupported_extension_error():
-    out_dir = _ensure_output_dir()
+def test_unsupported_extension_error(tmp_path):
+    out_dir = tmp_path
     # Create a dummy .txt file
     txt_path = out_dir / "dummy.txt"
     txt_path.write_text("just some text")

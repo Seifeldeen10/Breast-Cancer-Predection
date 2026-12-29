@@ -69,7 +69,8 @@ reports/*.pdf
 *.pem
 *.crt
 models/*
-!models/risk_pre_pipeline.pkl
-!models/risk_pre_metrics.json
+!models/risk_questionnaire.joblib
+!models/risk_with_labs.joblib
+!models/metrics.json
 First Round Of Ammends.txt
  

@@ -1,134 +1,87 @@
-# Breast Cancer Digital Twin
+# Breast Cancer Risk Prediction Prototype
 
-## Overview
+A machine learning web app that predicts a **Low**, **Moderate** or **High** breast cancer risk level from a health questionnaire, with optional lab values for a more accurate result. Built with Python, scikit-learn and Streamlit.
 
-This repository provides a **reproducible data‑audit pipeline** for candidate breast‑cancer datasets.  The audit inspects raw tabular files (CSV, TSV, Excel) and produces:
+> **Research prototype only.** The models are trained on synthetic data. They do not estimate real-world risk and must not be used for screening, diagnosis or treatment decisions.
 
-* A **machine‑readable JSON** report with dimensions, data types, missing‑value statistics, duplicate counts, categorical/value distributions, and flags for potential data‑quality issues.
-* A **human‑readable Markdown** report that summarises the same information and explicitly notes uncertainties (e.g., unknown provenance, possible leakage).
+## Results
 
-The pipeline does **not** merge datasets, train models, or upload any data to external services.
+Measured once on 6,000 held-out synthetic records (20% of the data), with every question answered:
 
----
+| Model | Inputs | Accuracy | Macro-F1 | High-risk cases caught | ROC AUC |
+|---|---|---|---|---|---|
+| Questionnaire | 25 | 63.9% | 0.631 | 72.1% | 0.810 |
+| With lab values | 30 | 88.0% | 0.874 | 86.5% | 0.966 |
 
-## Repository Structure
+Always guessing the most common class ("Low") would score 44.0%. Full metrics are in [`models/metrics.json`](models/metrics.json).
 
-```
-Breast Cancer Digital Twin/
-├─ .gitignore               # Excludes compiled artifacts, env, raw data, reports, secrets
-├─ README.md                # You are reading it!
-├─ requirements.txt         # Python dependencies
-├─ config/
-│   └─ feature_map.yaml     # Candidate feature mapping for risk vs. stage prediction
-├─ data/
-│   ├─ raw/                 # Place downloaded Kaggle datasets here (git‑ignored)
-│   └─ processed/           # Intermediate artefacts (git‑ignored)
-├─ src/
-│   ├─ __init__.py
-│   └─ audit/
-│       ├─ __init__.py
-│       └─ audit.py        # Core audit script
-├─ tests/
-│   ├─ __init__.py
-│   └─ test_audit.py       # Unit tests using synthetic fixtures
-└─ reports/                # Generated JSON/MD reports (git‑ignored)
-```
+## How it works
 
----
+1. The user fills in a form covering demographics, reproductive history, family history, lifestyle and health. BMI is calculated from height and weight.
+2. If all five lab values are entered, the **lab model** is used. Otherwise the **questionnaire model** is used, so missing lab values are never guessed.
+3. The app shows the risk level, the score for each level, which model was used and how accurate it is. It warns about unanswered questions.
 
-## Getting Started
+Inputs are processed in memory and are not saved.
 
-### 1. Clone the repository
+Logistic regression, random forest and gradient boosting are compared with 5-fold cross-validation. The simplest model within 0.01 macro-F1 of the best is selected, which is logistic regression in both cases. See the [design notes](reports/model_design.md) for details.
+
+## Quick start
+
+Requires Python 3.11 or newer. Tested on Python 3.12.
 
 ```bash
-git clone <repo‑url> "Breast Cancer Digital Twin"
-cd "Breast Cancer Digital Twin"
-```
-
-### 2. Create a Python virtual environment
-
-```bash
+git clone https://github.com/Seifeldeen10/Breast-Cancer-Predection.git
+cd Breast-Cancer-Predection
 python -m venv .venv
-# Activate (PowerShell)
-.\.venv\Scripts\Activate.ps1
-# Or cmd
-\.venv\Scripts\activate.bat
-```
-
-### 3. Install dependencies
-
-```bash
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+streamlit run src/webapp/app.py
 ```
 
-### 4. Obtain the candidate datasets
+The trained models are included, so the dataset is not needed to run the app.
 
-| Dataset | Kaggle URL | How to download |
-|--------|------------|-----------------|
-| Breast Cancer Dataset | https://www.kaggle.com/datasets/emmanuelighwaya/breast-cancer-dataset | Use the Kaggle CLI or manual download; place the extracted CSV/TSV/Excel files under `data/raw/`. |
-| Breast Cancer Risk & Severity Dataset | https://www.kaggle.com/datasets/gowtha69/breast-cancer-risk-and-severity-dataset | Same procedure; put files under `data/raw/`. |
+## Retrain the models
 
-If you cannot obtain a file, you can still run the audit on any other tabular file you have.
-
----
-
-## Running the Audit
+1. Download `BCRSD_30K.csv` from [Kaggle](https://www.kaggle.com/datasets/gowtha69/breast-cancer-risk-and-severity-dataset) and place it in `data/raw/`.
+2. Run:
 
 ```bash
-python -m src.audit.audit path/to/your/file.csv
+python -m src.train.train_pre_model
 ```
 
-The script will create two reports in the `reports/` folder:
-* `<filename>_report.json`
-* `<filename>_report.md`
+This replaces both models and `models/metrics.json`.
 
-If the provided file does not exist or has an unsupported extension, a clear error message is shown.
-
----
-
-## Feature Mapping
-
-The file `config/feature_map.yaml` contains **provisional** mappings that separate candidate columns for two modelling tasks:
-* **risk_prediction** – features that could be used to predict the probability of developing cancer.
-* **stage_prediction** – features that could be used to predict cancer stage at diagnosis.
-
-All entries are **candidates**; they must be matched against the actual column names in each dataset before any modelling.
-
----
-
-## Testing
+## Run the tests
 
 ```bash
-pytest -q
+python -m pytest
 ```
 
-The test suite uses tiny synthetic CSV/TSV/Excel fixtures that cover:
-* Supported file types
-* Missing values and duplicate rows
-* Correct JSON/Markdown generation
-* Graceful handling of missing or unsupported files
+The tests cover the models, the reported metrics, the form and the app itself. Tests that need the dataset are skipped if it is not downloaded.
 
----
+## Project structure
 
-## Compatibility & Deployment
+```
+config/              Feature lists and input schema
+models/              Trained models and metrics
+reports/             Dataset audit, exploratory analysis and design notes
+src/audit/           Dataset quality report generator
+src/eda/             Exploratory analysis
+src/train/           Model training and evaluation
+src/predict/         Prediction logic
+src/webapp/          Streamlit app
+tests/               Automated tests
+```
 
-* Developed and tested on **Python 3.11** (compatible with 3.12).
-* No external services are called – the pipeline runs fully locally.
-* The repository can be deployed on free‑tier cloud notebooks (e.g., Google Colab) by installing the same `requirements.txt` and mounting a drive for the `data/` folder.
+To audit another CSV, TSV or Excel file: `python -m src.audit.audit path/to/file.csv`
 
----
+## Limitations
 
-## License & Attribution
+- **Synthetic data.** Labels were generated by rules, so the results say nothing about performance on real patients.
+- **The questionnaire model is modest.** It misses about 28% of high-risk cases, and labels 5% of them "Low".
+- **Lab values may give the answer away.** CA 15-3 and CEA are tumor markers, so they can reflect existing disease instead of future risk.
+- **Scores are not probabilities.** Class weighting helps the models catch high-risk cases, but the percentages are not calibrated.
 
-* The code in this repository is released under the **MIT License**.
-* Dataset licenses are determined by the original Kaggle uploads.  If a license cannot be identified, the provenance entry in the report will be marked as **unknown**.
+## License and data
 
----
-
-## Contributing
-
-Feel free to open issues or pull requests if you find bugs or want to extend the audit (e.g., additional heuristics, new output formats).  Please keep the repository free of patient‑identifiable data.
-
----
-
-*Happy auditing!*
+Code: MIT License. Dataset: *Breast Cancer Risk and Severity Dataset (BCRSD-30K)* by Gowtham Kathirvel, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

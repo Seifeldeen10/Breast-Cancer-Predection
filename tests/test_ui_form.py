@@ -13,11 +13,9 @@ Verifies:
 
 import ast
 from pathlib import Path
-import joblib
-import pandas as pd
 import pytest
 
-from src.predict.predict import predict
+from src.predict.predict import load_model, predict
 from src.webapp.form_config import (
     BINARY_CONFIG,
     CATEGORICAL_OPTIONS,
@@ -28,21 +26,13 @@ from src.webapp.form_config import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = PROJECT_ROOT / "data" / "raw" / "BCRSD_30K.csv"
-MODEL_PATH = PROJECT_ROOT / "models" / "risk_pre_pipeline.pkl"
 APP_PATH = PROJECT_ROOT / "src" / "webapp" / "app.py"
 
 
 @pytest.fixture(scope="module")
-def dataset_df():
-    """Load training dataset to verify categorical values."""
-    return pd.read_csv(DATA_PATH)
-
-
-@pytest.fixture(scope="module")
 def pipeline():
-    """Load trained risk pre-pipeline."""
-    return joblib.load(MODEL_PATH)
+    """Load the questionnaire model."""
+    return load_model("questionnaire")
 
 
 def test_categorical_dropdown_options_match_training_data(dataset_df, pipeline):
@@ -157,7 +147,7 @@ def test_unknown_and_missing_values_handled():
         "Hormone_Replacement_Therapy": "No",
         "Oral_Contraceptive_Use": "Yes",
         "Smoking_Status": "Never",
-        "Alcohol_Intake": None,  # unrecorded/non-drinker
+        "Alcohol_Intake": None,  # left unanswered
         "Physical_Activity": "Moderate",
         "Diet_Quality": "Good",
         "Sleep_Hours": 7.5,
