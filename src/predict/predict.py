@@ -13,6 +13,7 @@ import pandas as pd
 import yaml
 
 from src.data import PROJECT_ROOT, load_feature_lists
+from src.predict.explain import explain
 
 MODEL_DIR = PROJECT_ROOT / "models"
 _schema = yaml.safe_load((PROJECT_ROOT / "config" / "feature_schema.yaml").read_text(encoding="utf-8"))
@@ -47,10 +48,11 @@ def _clean(name: str, meta: dict, raw):
 
 
 def predict(input_dict: dict) -> dict:
-    """Return the predicted level, class scores and which model was used.
+    """Return the predicted level, class scores, which model was used and why.
 
     Every questionnaire feature must be a key; its value may be None. Lab features are
-    optional. ``ignored_labs`` lists lab values that were given but not used.
+    optional. ``ignored_labs`` lists lab values that were given but not used, and
+    ``factors`` lists how each answer moved the result (see ``explain``).
     """
     for name in FEATURES:
         if name not in input_dict:
@@ -70,4 +72,5 @@ def predict(input_dict: dict) -> dict:
         "scores": scores,
         "model": name,
         "ignored_labs": [] if use_labs else given,
+        "factors": explain(model, frame, load_metrics()[name]["average_inputs"]),
     }

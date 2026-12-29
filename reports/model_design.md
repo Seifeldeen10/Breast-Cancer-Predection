@@ -39,3 +39,10 @@ pandas reads the text "None" as missing by default. In `Alcohol_Intake`, "None" 
 - Logistic regression, random forest and gradient boosting compared with 5-fold cross-validation on the training split.
 - The simplest model within 0.01 macro-F1 of the best is selected.
 - The new models' test results are computed once, after selection.
+
+## Explanations
+
+- Each input's effect is its weight for "High" minus its weight for "Low", multiplied by its distance from the training average. `tests/test_explain.py` checks that the effects add up to the model's own score.
+- Overlapping inputs are combined, because alone they can mislead. For example, being young lowers the result while being pre-menopausal raises it.
+- Only answered questions are shown. Effects below 0.1 are hidden, and at most seven factors are listed.
+- The words "slightly", "moderately" and "strongly" change at effects of 0.75 and 2. These cut-offs are presentation choices, not clinical thresholds.

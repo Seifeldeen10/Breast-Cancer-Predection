@@ -86,6 +86,8 @@ def train_variant(name: str, X_train, X_test, y_train, y_test) -> dict:
     return {
         "selected_model": chosen,
         "features": X_train.columns.tolist(),
+        # Average model inputs, used as the comparison point when explaining a prediction.
+        "average_inputs": pipe.named_steps["preprocess"].transform(X_train).mean(axis=0).tolist(),
         "cross_validation": scores,
         "test": evaluate(pipe, X_test, y_test),
     }

@@ -1,388 +1,216 @@
-# src/webapp/app.py
-"""Streamlit UI for the Breast Cancer Risk research prototype.
+"""Streamlit app: a step-by-step questionnaire, then a risk level with an explanation.
 
-The app presents a structured form based on the pre-diagnosis feature schema.
-Users can input patient characteristics using predefined structured choices
-(dropdowns and radio buttons for categorical/binary features, and bounded numeric inputs)
-to obtain a model risk prediction (Low / Moderate / High). All inputs are processed
-in-memory – no data is saved or transmitted.
+Available in English and Arabic. Answers stay in the browser session and are not saved.
+Run with: streamlit run src/webapp/app.py
 """
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
-# Ensure repository root is on sys.path
+import streamlit as st
+
+# Streamlit runs this file directly, so make the repository root importable.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import streamlit as st
-from src.predict.predict import load_metrics, predict
-from src.webapp.form_config import (
-    BINARY_CONFIG,
-    LAB_CONFIG,
-    MULTI_CAT_CONFIG,
-    NUMERIC_CONFIG,
-    format_form_payload,
-    missing_required,
+from src.data import load_feature_lists  # noqa: E402
+from src.predict.predict import predict  # noqa: E402
+from src.webapp.form_config import (  # noqa: E402
+    BINARY_CONFIG, LAB_CONFIG, MULTI_CAT_CONFIG, NUMERIC_CONFIG, REQUIRED_FIELDS,
+    apply_skipped_answers, calculate_bmi, format_form_payload,
 )
+from src.webapp.i18n import LANGUAGES, TEXT, field_help, field_label, option_label  # noqa: E402
+from src.webapp.results import CSS, RTL_CSS, factor_chart, level_card, score_bars, stepper  # noqa: E402
+
+STEP_FIELDS = [
+    ["Age", "Gender", "Height_cm", "Weight_kg"],
+    ["Menopausal_Status", "Age_First_Menstruation", "Hormone_Replacement_Therapy", "Oral_Contraceptive_Use",
+     "Parity", "Age_First_Pregnancy", "Breastfeeding_History"],
+    ["Family_History", "BRCA_Mutation", "Previous_Benign_Breast_Disease", "Previous_Radiation_Exposure",
+     "Diabetes", "Hypertension", "Breast_Density"],
+    ["Smoking_Status", "Alcohol_Intake", "Physical_Activity", "Diet_Quality", "Stress_Level", "Sleep_Hours"],
+    list(LAB_CONFIG),
+]
+RESULT_STEP = len(STEP_FIELDS)
+QUESTIONNAIRE, _ = load_feature_lists()
+
+st.set_page_config(page_title="Breast Cancer Risk Prototype", page_icon="🧬", layout="centered")
+state = st.session_state
+state.setdefault("step", 0)
+state.setdefault("answers", {})
+answers = state.answers
 
 
-# ---------------------------------------------------------------------------
-# Page Configuration & Header
-# ---------------------------------------------------------------------------
-st.set_page_config(
-    page_title="Breast Cancer Risk – Research Prototype",
-    page_icon="🧬",
-    layout="centered",
-)
-
-st.title("🧬 Breast Cancer Risk – Research Prototype")
-
-st.write(
-    "Please enter patient characteristics using the structured choices below. "
-    "Fields marked with **(*)** are required. Other fields can be left empty, "
-    "but the prediction is less reliable when they are."
-)
+# --- State ------------------------------------------------------------------------
+# Streamlit forgets a widget's value once it leaves the page, so every answer is copied
+# into ``answers``. Widget keys look like "field:Age:en".
+def save_answers() -> None:
+    for key in list(state):
+        if isinstance(key, str) and key.startswith("field:"):
+            answers[key.split(":")[1]] = state[key]
 
 
-# ---------------------------------------------------------------------------
-# Structured Form
-# ---------------------------------------------------------------------------
-with st.form(key="risk_form"):
-    raw_inputs = {}
+def go_to(step: int) -> None:
+    save_answers()
+    missing = [f for f in REQUIRED_FIELDS if answers.get(f) is None]
+    state.missing = missing if step > 0 else []
+    state.step = 0 if missing else step
 
-    # 1. Demographics & Anthropometrics
-    st.subheader("1. Demographics & Anthropometrics")
-    col1, col2 = st.columns(2)
 
-    with col1:
-        cfg = NUMERIC_CONFIG["Age"]
-        raw_inputs["Age"] = st.number_input(
-            label=f"{cfg['label']} ({cfg['unit']}) *",
-            min_value=cfg["min_value"],
-            max_value=cfg["max_value"],
-            step=cfg["step"],
-            value=None,
-            placeholder="e.g. 52",
-            help=cfg["help"],
-        )
+def restart() -> None:
+    answers.clear()
+    state.step, state.missing = 0, []
 
-        cfg = NUMERIC_CONFIG["Height_cm"]
-        raw_inputs["Height_cm"] = st.number_input(
-            label=f"{cfg['label']} ({cfg['unit']})",
-            min_value=cfg["min_value"],
-            max_value=cfg["max_value"],
-            step=cfg["step"],
-            value=None,
-            placeholder="e.g. 162.0",
-            help=cfg["help"],
-        )
 
-    with col2:
-        cfg = BINARY_CONFIG["Gender"]
-        raw_inputs["Gender"] = st.radio(
-            label=f"{cfg['label']} *",
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
+save_answers()
+lang = st.segmented_control(
+    "Language / اللغة", list(LANGUAGES), format_func=LANGUAGES.get, default="en", key="lang",
+    label_visibility="collapsed",
+) or "en"
+t = TEXT[lang]
+st.html(CSS + (RTL_CSS if lang == "ar" else ""))
 
-        cfg = NUMERIC_CONFIG["Weight_kg"]
-        raw_inputs["Weight_kg"] = st.number_input(
-            label=f"{cfg['label']} ({cfg['unit']})",
-            min_value=cfg["min_value"],
-            max_value=cfg["max_value"],
-            step=cfg["step"],
-            value=None,
-            placeholder="e.g. 68.0",
-            help=cfg["help"],
-        )
 
-    st.caption("ℹ️ **Body Mass Index (BMI):** Automatically calculated from Height and Weight.")
+# --- Questions --------------------------------------------------------------------
+def ask(name: str) -> None:
+    key = f"field:{name}:{lang}"
+    if key not in state:
+        state[key] = answers.get(name)
+    label = field_label(name, lang) + (" *" if name in REQUIRED_FIELDS else "")
+    common = {"label": label, "help": field_help(name, lang), "key": key}
 
-    st.markdown("---")
+    if name in NUMERIC_CONFIG or name in LAB_CONFIG:
+        cfg = {**NUMERIC_CONFIG, **LAB_CONFIG}[name]
+        answers[name] = st.number_input(
+            min_value=cfg["min_value"], max_value=cfg["max_value"], step=cfg["step"], value=None, **common)
+        return
+    options = {**BINARY_CONFIG, **MULTI_CAT_CONFIG}[name]["options"]
+    if name == "Breastfeeding_History":
+        options = [o for o in options if o != "Not Applicable"]  # set automatically when there are no births
+        if state[key] not in options:
+            state[key] = None
 
-    # 2. Reproductive & Hormonal History
-    st.subheader("2. Reproductive & Hormonal History")
-    col3, col4 = st.columns(2)
+    def show(value):
+        return option_label(name, value, lang)
 
-    with col3:
-        cfg = BINARY_CONFIG["Menopausal_Status"]
-        raw_inputs["Menopausal_Status"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
+    if name in BINARY_CONFIG:
+        answers[name] = st.radio(options=options, index=None, horizontal=True, format_func=show, **common)
+    else:
+        answers[name] = st.selectbox(
+            options=options, index=None, placeholder=t["choose"], format_func=show, **common)
 
-        cfg = NUMERIC_CONFIG["Age_First_Menstruation"]
-        raw_inputs["Age_First_Menstruation"] = st.number_input(
-            label=f"{cfg['label']} ({cfg['unit']})",
-            min_value=cfg["min_value"],
-            max_value=cfg["max_value"],
-            step=cfg["step"],
-            value=None,
-            placeholder="e.g. 12",
-            help=cfg["help"],
-        )
 
-        cfg = MULTI_CAT_CONFIG["Breastfeeding_History"]
-        raw_inputs["Breastfeeding_History"] = st.selectbox(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            placeholder="Select breastfeeding history...",
-            help=cfg["help"],
-        )
+def question_step(step: int) -> None:
+    fields = STEP_FIELDS[step]
+    st.subheader(t["steps"][step], anchor=False)
+    if step == 1 and answers.get("Gender") == "Male":
+        st.info(t["male_reproductive"])
+        fields = []
+    else:
+        st.caption(t["step_help"][step])
 
-    with col4:
-        cfg = NUMERIC_CONFIG["Age_First_Pregnancy"]
-        raw_inputs["Age_First_Pregnancy"] = st.number_input(
-            label=f"{cfg['label']} ({cfg['unit']})",
-            min_value=cfg["min_value"],
-            max_value=cfg["max_value"],
-            step=cfg["step"],
-            value=None,
-            placeholder="0 if never pregnant",
-            help=cfg["help"],
-        )
+    shown = 0
+    for name in fields:
+        # Only ask about pregnancy and breastfeeding after at least one birth.
+        if name in ("Age_First_Pregnancy", "Breastfeeding_History") and not answers.get("Parity"):
+            continue
+        if shown % 2 == 0:
+            columns = st.columns(2)  # one row at a time keeps the order right on phones
+        with columns[shown % 2]:
+            ask(name)
+        shown += 1
+    if step == 0:
+        bmi = calculate_bmi(answers.get("Height_cm"), answers.get("Weight_kg"))
+        if bmi is not None:
+            st.caption(t["bmi"].format(bmi=f"{bmi:.1f}"))
+        if state.get("missing"):
+            names = "، " if lang == "ar" else ", "
+            st.error(t["missing"].format(fields=names.join(field_label(f, lang) for f in state.missing)))
 
-        cfg = NUMERIC_CONFIG["Parity"]
-        raw_inputs["Parity"] = st.number_input(
-            label=cfg["label"],
-            min_value=cfg["min_value"],
-            max_value=cfg["max_value"],
-            step=cfg["step"],
-            value=None,
-            placeholder="e.g. 1",
-            help=cfg["help"],
-        )
 
-    st.markdown("---")
+def navigation(step: int) -> None:
+    back, forward = st.columns(2)
+    if step > 0:
+        back.button(t["back"], on_click=go_to, args=(step - 1,), width="stretch", key="back")
+    last = step == RESULT_STEP - 1
+    forward.button(t["see_result"] if last else t["next"], on_click=go_to, args=(step + 1,),
+                   type="primary", width="stretch", key="next")
 
-    # 3. Family / Genetic History
-    st.subheader("3. Family & Genetic History")
-    col5, col6 = st.columns(2)
 
-    with col5:
-        cfg = BINARY_CONFIG["Family_History"]
-        raw_inputs["Family_History"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
+# --- Result -----------------------------------------------------------------------
+def factor_text(factor: str, payload: dict) -> tuple[str, str]:
+    """Return a factor's name and the answer it is based on."""
+    if factor == "Age_And_Menopause":
+        parts = [t["years"].format(n=payload["Age"])]
+        if payload.get("Menopausal_Status") and payload["Gender"] == "Female":
+            parts.append(option_label("Menopausal_Status", payload["Menopausal_Status"], lang))
+        return t["groups"][factor], " · ".join(parts)
+    if factor == "Body_Size":
+        return t["groups"][factor], f"BMI {payload['BMI']:.1f}" if payload.get("BMI") else ""
+    if factor == "Pregnancy_History":
+        births = payload.get("Parity")
+        return t["groups"][factor], "" if births is None else f"{field_label('Parity', lang)}: {births}"
+    return field_label(factor, lang), option_label(factor, str(payload[factor]), lang)
 
-        cfg = BINARY_CONFIG["Previous_Benign_Breast_Disease"]
-        raw_inputs["Previous_Benign_Breast_Disease"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
 
-    with col6:
-        cfg = BINARY_CONFIG["BRCA_Mutation"]
-        raw_inputs["BRCA_Mutation"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
+def result_step() -> None:
+    payload = format_form_payload({
+        **{f: None for f in QUESTIONNAIRE}, **apply_skipped_answers(answers)})
+    male = payload["Gender"] == "Male"
+    result = predict(payload)
+    level = result["prediction"]
 
-    st.markdown("---")
+    st.html(level_card(t["predicted"], level, t["levels"]))
+    if male:
+        st.warning(t["male_warning"])
 
-    # 4. Lifestyle & Clinical Factors
-    st.subheader("4. Lifestyle & Clinical Factors")
-    col7, col8 = st.columns(2)
+    st.subheader(t["why"], anchor=False)
+    st.caption(t["why_note"])
+    # Men are not asked the reproductive questions, so those are not shown as reasons.
+    hidden = {"Pregnancy_History", "Hormone_Replacement_Therapy", "Oral_Contraceptive_Use"} if male else set()
+    factors = [
+        (*factor_text(f["factor"], payload), f["effect"])
+        for f in result["factors"] if f["factor"] not in hidden and abs(f["effect"]) >= 0.1
+    ][:7]
+    if factors:
+        st.html(factor_chart(factors, t["lowered"], t["raised"], t["strength"]))
+    else:
+        st.write(t["no_factors"])
 
-    with col7:
-        cfg = BINARY_CONFIG["Hormone_Replacement_Therapy"]
-        raw_inputs["Hormone_Replacement_Therapy"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
+    st.subheader(t["scores"], anchor=False)
+    st.html(score_bars(result["scores"], level, t["levels"]))
+    st.caption(t["scores_note"])
 
-        cfg = MULTI_CAT_CONFIG["Smoking_Status"]
-        raw_inputs["Smoking_Status"] = st.selectbox(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            placeholder="Select smoking status...",
-            help=cfg["help"],
-        )
+    # Height and weight stand in for BMI, and men are not asked about menstruation.
+    not_asked = {"BMI", "Age_First_Menstruation"} if male else {"BMI"}
+    blank = sum(payload[f] is None for f in QUESTIONNAIRE if f not in not_asked)
+    if blank:
+        st.warning(t["blank"].format(n=blank))
+    if result["ignored_labs"]:
+        st.warning(t["ignored_labs"])
 
-        cfg = MULTI_CAT_CONFIG["Physical_Activity"]
-        raw_inputs["Physical_Activity"] = st.selectbox(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            placeholder="Select activity level...",
-            help=cfg["help"],
-        )
+    edit, again = st.columns(2)
+    edit.button(t["edit"], on_click=go_to, args=(0,), width="stretch", key="edit")
+    again.button(t["restart"], on_click=restart, width="stretch", key="restart")
 
-        cfg = NUMERIC_CONFIG["Sleep_Hours"]
-        raw_inputs["Sleep_Hours"] = st.number_input(
-            label=f"{cfg['label']} ({cfg['unit']})",
-            min_value=cfg["min_value"],
-            max_value=cfg["max_value"],
-            step=cfg["step"],
-            value=None,
-            placeholder="e.g. 7.0",
-            help=cfg["help"],
-        )
 
-        cfg = BINARY_CONFIG["Diabetes"]
-        raw_inputs["Diabetes"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
+# --- Page -------------------------------------------------------------------------
+st.title(t["title"], anchor=False)
+if state.step == 0:
+    st.write(t["intro"])
+st.caption(t["research_only"])
+# Open each step at the top. The step number makes the script run once per step.
+st.html(f"<script>/* step {state.step} */ document.querySelector('.stMain')?.scrollTo(0, 0);</script>",
+        unsafe_allow_javascript=True)
+st.html(stepper(t["steps"], state.step, t["step_of"].format(n=state.step + 1, total=len(t["steps"]))))
 
-        cfg = MULTI_CAT_CONFIG["Breast_Density"]
-        raw_inputs["Breast_Density"] = st.selectbox(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            placeholder="Select BI-RADS density category...",
-            help=cfg["help"],
-        )
+if state.step == RESULT_STEP:
+    result_step()
+else:
+    with st.container(border=True):
+        question_step(state.step)
+    navigation(state.step)
 
-    with col8:
-        cfg = BINARY_CONFIG["Oral_Contraceptive_Use"]
-        raw_inputs["Oral_Contraceptive_Use"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
-
-        cfg = MULTI_CAT_CONFIG["Alcohol_Intake"]
-        raw_inputs["Alcohol_Intake"] = st.selectbox(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            placeholder="Select intake (or unrecorded)...",
-            help=cfg["help"],
-        )
-
-        cfg = MULTI_CAT_CONFIG["Diet_Quality"]
-        raw_inputs["Diet_Quality"] = st.selectbox(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            placeholder="Select diet quality...",
-            help=cfg["help"],
-        )
-
-        cfg = MULTI_CAT_CONFIG["Stress_Level"]
-        raw_inputs["Stress_Level"] = st.selectbox(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            placeholder="Select stress level...",
-            help=cfg["help"],
-        )
-
-        cfg = BINARY_CONFIG["Hypertension"]
-        raw_inputs["Hypertension"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
-
-        cfg = BINARY_CONFIG["Previous_Radiation_Exposure"]
-        raw_inputs["Previous_Radiation_Exposure"] = st.radio(
-            label=cfg["label"],
-            options=cfg["options"],
-            index=None,
-            horizontal=True,
-            help=cfg["help"],
-        )
-
-    # 5. Optional lab values
-    st.markdown("---")
-    st.subheader("5. Lab Values (optional)")
-    st.caption("Enter all five to use the more accurate lab model. If any is missing, all five are ignored.")
-    lab_cols = st.columns(2)
-    for i, (name, cfg) in enumerate(LAB_CONFIG.items()):
-        with lab_cols[i % 2]:
-            raw_inputs[name] = st.number_input(
-                label=cfg["label"],
-                min_value=cfg["min_value"],
-                max_value=cfg["max_value"],
-                step=cfg["step"],
-                value=None,
-                help=cfg["help"],
-            )
-
-    submit = st.form_submit_button("Predict Risk", use_container_width=True)
-
-# ---------------------------------------------------------------------------
-# Prediction Execution & Results Display
-# ---------------------------------------------------------------------------
-missing = missing_required(raw_inputs) if submit else []
-if missing:
-    st.error(f"Please fill in: {', '.join(missing)}")
-elif submit:
-    try:
-        # Prepare payload with auto-calculated BMI and clean missing handling
-        input_data = format_form_payload(raw_inputs)
-
-        # Show automatically calculated BMI
-        if input_data.get("BMI") is not None:
-            st.info(f"📊 Automatically calculated BMI: **{input_data['BMI']} kg/m²** (computed from Height: {input_data.get('Height_cm')} cm, Weight: {input_data.get('Weight_kg')} kg)")
-
-        result = predict(input_data)
-        prediction = result["prediction"]
-        scores = result.get("scores", {})
-
-        st.subheader("Prediction Result")
-        if prediction == "Low":
-            st.success(f"### Predicted Risk Level: **{prediction}**")
-        elif prediction == "Moderate":
-            st.warning(f"### Predicted Risk Level: **{prediction}**")
-        else:
-            st.error(f"### Predicted Risk Level: **{prediction}**")
-
-        test = load_metrics()[result["model"]]["test"]
-        model_name = "Lab model" if result["model"] == "with_labs" else "Questionnaire model"
-        st.write(
-            f"**{model_name}** used. With every question answered, it is {test['accuracy']:.0%} accurate "
-            f"on held-out synthetic data and catches {test['recall']['High']:.0%} of high-risk cases."
-        )
-        blank = sum(value is None for name, value in raw_inputs.items() if name not in LAB_CONFIG)
-        if blank:
-            st.warning(f"{blank} question(s) were left blank, so expect lower accuracy than this.")
-        if result["ignored_labs"]:
-            st.warning("Some lab values were missing, so the ones you entered were not used.")
-
-        st.write("#### Model Scores (not real-world probabilities)")
-        col_s1, col_s2, col_s3 = st.columns(3)
-        cols_map = {"Low": col_s1, "Moderate": col_s2, "High": col_s3}
-        for label, prob in scores.items():
-            target_col = cols_map.get(label, st)
-            target_col.metric(label=f"{label} Risk", value=f"{prob * 100:.1f}%")
-
-    except Exception as exc:
-        st.error(f"Error during risk prediction: {exc}")
-
-st.markdown("---")
-st.caption(
-    "**Disclaimer:** This research prototype reproduces synthetic labels from the `BCRSD_30K.csv` dataset. It is **not** a validated estimate of "
-    "real-world breast cancer risk and must not be used for clinical decisions."
-)
+st.divider()
+st.caption(t["disclaimer"])

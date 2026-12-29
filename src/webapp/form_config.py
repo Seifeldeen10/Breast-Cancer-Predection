@@ -44,55 +44,55 @@ BINARY_CONFIG: Dict[str, Dict[str, Any]] = {
         "required": True,
     },
     "Menopausal_Status": {
-        "label": "Menopausal Status",
+        "label": "Menopause",
         "options": CATEGORICAL_OPTIONS["Menopausal_Status"],
         "help": "Menopausal state: 'Pre' (pre-menopausal) or 'Post' (post-menopausal).",
         "required": False,
     },
     "Family_History": {
-        "label": "Family History of Breast Cancer",
+        "label": "Family history of breast cancer",
         "options": CATEGORICAL_OPTIONS["Family_History"],
         "help": "First-degree biological relative (mother, sister, daughter) diagnosed with breast cancer.",
         "required": False,
     },
     "BRCA_Mutation": {
-        "label": "BRCA Genetic Mutation Status",
+        "label": "BRCA gene mutation",
         "options": CATEGORICAL_OPTIONS["BRCA_Mutation"],
         "help": "Documented positive genetic test for BRCA1 or BRCA2 mutation.",
         "required": False,
     },
     "Previous_Benign_Breast_Disease": {
-        "label": "Previous Benign Breast Disease",
+        "label": "Past benign breast condition",
         "options": CATEGORICAL_OPTIONS["Previous_Benign_Breast_Disease"],
         "help": "History of biopsy-proven benign breast condition (e.g., fibroadenoma, cyst, ductal hyperplasia).",
         "required": False,
     },
     "Hormone_Replacement_Therapy": {
-        "label": "Hormone Replacement Therapy (HRT)",
+        "label": "Hormone replacement therapy",
         "options": CATEGORICAL_OPTIONS["Hormone_Replacement_Therapy"],
         "help": "Current or previous regular use of systemic postmenopausal hormone replacement therapy.",
         "required": False,
     },
     "Oral_Contraceptive_Use": {
-        "label": "Oral Contraceptive Use",
+        "label": "Birth control pills",
         "options": CATEGORICAL_OPTIONS["Oral_Contraceptive_Use"],
         "help": "Current or previous regular use of oral birth control pills.",
         "required": False,
     },
     "Diabetes": {
-        "label": "Diabetes Mellitus",
+        "label": "Diabetes",
         "options": CATEGORICAL_OPTIONS["Diabetes"],
         "help": "Clinical diagnosis of Type 1 or Type 2 diabetes.",
         "required": False,
     },
     "Hypertension": {
-        "label": "Hypertension (High Blood Pressure)",
+        "label": "High blood pressure",
         "options": CATEGORICAL_OPTIONS["Hypertension"],
         "help": "Clinical diagnosis or treatment for chronic hypertension.",
         "required": False,
     },
     "Previous_Radiation_Exposure": {
-        "label": "Prior Chest Radiation Exposure",
+        "label": "Past radiation therapy to the chest",
         "options": CATEGORICAL_OPTIONS["Previous_Radiation_Exposure"],
         "help": "Prior therapeutic radiation treatment directed to the mantle or chest area.",
         "required": False,
@@ -102,43 +102,43 @@ BINARY_CONFIG: Dict[str, Dict[str, Any]] = {
 # Multi-category features (> 2 discrete choices)
 MULTI_CAT_CONFIG: Dict[str, Dict[str, Any]] = {
     "Breastfeeding_History": {
-        "label": "Breastfeeding History",
+        "label": "Total time breastfeeding",
         "options": CATEGORICAL_OPTIONS["Breastfeeding_History"],
-        "help": "Cumulative duration of breastfeeding across all births (select 'Not Applicable' if nulliparous).",
+        "help": "Cumulative duration of breastfeeding across all births .",
         "required": False,
     },
     "Smoking_Status": {
-        "label": "Smoking Status",
+        "label": "Smoking",
         "options": CATEGORICAL_OPTIONS["Smoking_Status"],
         "help": "Tobacco smoking history (Never, Former, or Current smoker).",
         "required": False,
     },
     "Alcohol_Intake": {
-        "label": "Alcohol Intake",
+        "label": "Alcohol",
         "options": CATEGORICAL_OPTIONS["Alcohol_Intake"],
         "help": "Reported alcohol consumption level. Choose 'None' for non-drinkers.",
         "required": False,
     },
     "Physical_Activity": {
-        "label": "Physical Activity Level",
+        "label": "Physical activity",
         "options": CATEGORICAL_OPTIONS["Physical_Activity"],
         "help": "General weekly physical activity / exercise frequency.",
         "required": False,
     },
     "Diet_Quality": {
-        "label": "Diet Quality",
+        "label": "Diet quality",
         "options": CATEGORICAL_OPTIONS["Diet_Quality"],
         "help": "Self-reported overall nutritional quality of diet.",
         "required": False,
     },
     "Stress_Level": {
-        "label": "Perceived Stress Level",
+        "label": "Stress level",
         "options": CATEGORICAL_OPTIONS["Stress_Level"],
         "help": "Self-reported perceived daily stress level.",
         "required": False,
     },
     "Breast_Density": {
-        "label": "Mammographic Breast Density (BI-RADS)",
+        "label": "Breast density on a mammogram",
         "options": CATEGORICAL_OPTIONS["Breast_Density"],
         "help": "BI-RADS density category: A (Almost entirely fatty), B (Scattered density), C (Heterogeneously dense), D (Extremely dense).",
         "required": False,
@@ -188,7 +188,7 @@ NUMERIC_CONFIG: Dict[str, Dict[str, Any]] = {
         "required": False,
     },
     "Age_First_Menstruation": {
-        "label": "Age at First Menstruation",
+        "label": "Age at first period",
         "unit": "years",
         "min_value": 8,
         "max_value": 25,
@@ -198,17 +198,17 @@ NUMERIC_CONFIG: Dict[str, Dict[str, Any]] = {
         "required": False,
     },
     "Age_First_Pregnancy": {
-        "label": "Age at First Pregnancy",
+        "label": "Age at first pregnancy",
         "unit": "years",
         "min_value": 0,
         "max_value": 55,
         "step": 1,
         "is_integer": True,
-        "help": "Age at first pregnancy/delivery in years (training range: 0–41, median: 23). Enter 0 if never pregnant.",
+        "help": "Age at first pregnancy/delivery in years (training range: 0–41, median: 23). ",
         "required": False,
     },
     "Parity": {
-        "label": "Parity (Full-Term Births)",
+        "label": "Number of births",
         "unit": "births",
         "min_value": 0,
         "max_value": 15,
@@ -218,7 +218,7 @@ NUMERIC_CONFIG: Dict[str, Dict[str, Any]] = {
         "required": False,
     },
     "Sleep_Hours": {
-        "label": "Average Nightly Sleep",
+        "label": "Average sleep per night",
         "unit": "hours",
         "min_value": 2.0,
         "max_value": 16.0,
@@ -232,15 +232,15 @@ NUMERIC_CONFIG: Dict[str, Dict[str, Any]] = {
 
 # Optional lab values. The dataset does not document units, so the form shows its ranges.
 LAB_CONFIG: Dict[str, Dict[str, Any]] = {
-    "Estrogen_Level": {"label": "Estrogen level", "min_value": 0.0, "max_value": 300.0, "step": 1.0,
+    "Estrogen_Level": {"label": "Estrogen level", "data_range": (5.0, 279.9), "min_value": 0.0, "max_value": 300.0, "step": 1.0,
                        "help": "Dataset range: 5.0–279.9, median 18.6."},
-    "Progesterone_Level": {"label": "Progesterone level", "min_value": 0.0, "max_value": 20.0, "step": 0.1,
+    "Progesterone_Level": {"label": "Progesterone level", "data_range": (0.05, 14.12), "min_value": 0.0, "max_value": 20.0, "step": 0.1,
                            "help": "Dataset range: 0.05–14.12, median 0.27."},
-    "CA15_3": {"label": "CA 15-3", "min_value": 0.0, "max_value": 250.0, "step": 1.0,
+    "CA15_3": {"label": "CA 15-3", "data_range": (5.0, 250.0), "min_value": 0.0, "max_value": 250.0, "step": 1.0,
                "help": "Dataset range: 5.0–250.0, median 29.0."},
-    "CEA_Level": {"label": "CEA", "min_value": 0.0, "max_value": 60.0, "step": 0.1,
+    "CEA_Level": {"label": "CEA", "data_range": (0.1, 60.0), "min_value": 0.0, "max_value": 60.0, "step": 0.1,
                   "help": "Dataset range: 0.1–60.0, median 4.7."},
-    "Genomic_Risk_Score": {"label": "Genomic risk score", "min_value": 0.0, "max_value": 100.0, "step": 1.0,
+    "Genomic_Risk_Score": {"label": "Genomic risk score", "data_range": (0.0, 100.0), "min_value": 0.0, "max_value": 100.0, "step": 1.0,
                            "help": "Synthetic score from 0 to 100, median 22.8."},
 }
 
@@ -248,10 +248,20 @@ LAB_CONFIG: Dict[str, Dict[str, Any]] = {
 REQUIRED_FIELDS = [name for cfg in (NUMERIC_CONFIG, BINARY_CONFIG) for name, c in cfg.items() if c["required"]]
 
 
-def missing_required(raw_inputs: Dict[str, Any]) -> List[str]:
-    """Return the labels of required fields that were left empty."""
-    labels = {**NUMERIC_CONFIG, **BINARY_CONFIG}
-    return [labels[f]["label"] for f in REQUIRED_FIELDS if raw_inputs.get(f) is None]
+def apply_skipped_answers(answers: Dict[str, Any]) -> Dict[str, Any]:
+    """Fill in questions the form hides, using the same values as the dataset.
+
+    In the dataset, people with no births always have a first-pregnancy age of 0 and
+    "Not Applicable" breastfeeding, and men are always "Pre" with no hormone therapy.
+    Men are also given no births and no birth control pills, which barely affect the result.
+    """
+    filled = dict(answers)
+    if filled.get("Gender") == "Male":
+        filled.update(Menopausal_Status="Pre", Hormone_Replacement_Therapy="No", Oral_Contraceptive_Use="No",
+                      Age_First_Menstruation=None, Parity=0)
+    if filled.get("Parity") == 0:
+        filled.update(Age_First_Pregnancy=0, Breastfeeding_History="Not Applicable")
+    return filled
 
 
 def calculate_bmi(height_cm: Optional[float], weight_kg: Optional[float]) -> Optional[float]:

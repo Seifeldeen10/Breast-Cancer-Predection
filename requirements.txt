@@ -2,7 +2,7 @@ pandas>=2.2.0
 openpyxl>=3.1.2
 PyYAML>=6.0.1
 pytest>=8.2.0
-streamlit>=1.35.0
+streamlit>=1.69.0
 # The saved models must be loaded with the scikit-learn version that trained them.
 scikit-learn==1.9.1
 joblib>=1.4.0

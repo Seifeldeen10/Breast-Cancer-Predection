@@ -24,6 +24,7 @@ from src.webapp.form_config import (
     calculate_bmi,
     format_form_payload,
 )
+from src.webapp.i18n import AR_OPTIONS, FIELD_CONFIG, LANGUAGES, TEXT, field_label
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 APP_PATH = PROJECT_ROOT / "src" / "webapp" / "app.py"
@@ -221,8 +222,21 @@ def test_bmi_auto_calculation():
 
 
 def test_disclaimer_presence():
-    """The research disclaimer must be present in app.py."""
-    app_text = APP_PATH.read_text(encoding="utf-8")
-    assert "Disclaimer:" in app_text
-    assert "BCRSD_30K.csv" in app_text
+    """Both languages must show the research disclaimer."""
+    assert "Disclaimer:" in TEXT["en"]["disclaimer"]
+    assert "إخلاء مسؤولية" in TEXT["ar"]["disclaimer"]
+    assert all("BCRSD_30K" in TEXT[lang]["disclaimer"] for lang in LANGUAGES)
+    assert 't["disclaimer"]' in APP_PATH.read_text(encoding="utf-8")
 
+
+def test_translations_are_complete():
+    """Arabic must cover every text, question and answer that English has."""
+    assert TEXT["ar"].keys() == TEXT["en"].keys()
+    for key, value in TEXT["en"].items():
+        if isinstance(value, (list, dict)):
+            assert len(TEXT["ar"][key]) == len(value), key
+    for name in FIELD_CONFIG:
+        if name != "BMI":
+            assert field_label(name, "ar")
+    for name, options in CATEGORICAL_OPTIONS.items():
+        assert set(options) <= set(AR_OPTIONS[name]), name
