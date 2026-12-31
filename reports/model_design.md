@@ -72,3 +72,11 @@ Not noticeably with this dataset. With three levels, on the training split, 5-fo
 - **Test split:** 114 samples, stratified, random seed 42. A quick feasibility check used all 569 samples with 30 inputs before this split was made, so the held-out result is not fully independent.
 - **Examples in the app:** three test samples: the typical benign one, the typical malignant one, and the one the model is least sure about.
 - **Explanations:** related measurements are grouped, because radius, perimeter and area nearly repeat each other.
+
+## Skipped questions
+
+The pipeline fills a missing answer with the most common one, which is "No" for family history. With 10 random questions skipped, this version kept 80% accuracy but caught only 36% of high-risk cases.
+
+- **Average instead of most common:** a skipped question now gets the average training input, so it neither raises nor lowers the result.
+- **Key questions:** nine questions each lower the high-risk cases caught when skipped (cross-validation on the training split). Skipping all the others changes almost nothing.
+- **Limit of two:** in cross-validation, two skipped key questions still catch 71% of high-risk cases. With three it falls to 66%, and "High" is right only about half the time. Past the limit the app shows no level.

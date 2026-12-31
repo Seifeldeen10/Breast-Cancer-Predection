@@ -16,7 +16,7 @@ Both explain what influenced the result. Built with Python, scikit-learn and Str
 - **Two risk models:** one for the questionnaire alone, and a more accurate one when lab values are available.
 - **Tumor check with real patients:** try three patients the model never saw, compare with the confirmed diagnosis, and change the measurements.
 - **English and Arabic**, with a full right-to-left layout. Both languages give identical predictions.
-- **Clear limits:** the app warns about unanswered questions and says that it is not medical advice.
+- **Clear limits:** the app gives no risk level when too many key questions are skipped, and says that it is not medical advice.
 
 ## Results
 
@@ -51,6 +51,17 @@ The two sections answer different questions, so their accuracy should not be com
 3. The app shows the risk level, what influenced it and the score for each level.
 
 Inputs are processed in memory and are not saved.
+
+### Skipped questions
+
+Nine questions carry most of the information, such as family history, BRCA and smoking. A skipped question counts as the average person's answer, not as "No". If more than two of the nine are skipped, the app asks for more answers instead of showing a level.
+
+| Key questions skipped (random, 6,000 test records) | Accuracy | High-risk cases caught |
+|---|---|---|
+| 0 | 81.6% | 79.3% |
+| 1 | 80.8% | 76.9% |
+| 2 | 79.2% | 73.3% |
+| 3 or more | No level shown | No level shown |
 
 ### How predictions are explained
 
@@ -122,6 +133,14 @@ To audit another CSV, TSV or Excel file: `python -m src.audit.audit path/to/file
 - **Few men in the data.** Only 248 of 30,000 records are men, so their results are less reliable. The app says so.
 - **The tumor data is small and old.** It has 569 samples from Wisconsin, published in 1995. The model misses about 4% of cancers, and other hospitals could get different results.
 - **Scores are not probabilities.** Class weighting helps the models catch high-risk cases, but the percentages are not calibrated.
+
+## Datasets
+
+| Dataset | Records | Real patients? | Used for |
+|---|---|---|---|
+| Breast Cancer Risk and Severity (BCRSD-30K) | 30,000 | No, synthetic | Training and testing both risk models |
+| Breast Cancer Wisconsin (Diagnostic) | 569 | Yes | Training and testing the tumor check |
+| [Breast Cancer Dataset](https://www.kaggle.com/datasets/emmanuelighwaya/breast-cancer-dataset) | 5,000 | Not verified | Early data audit only (`reports/`). No model was trained on it |
 
 ## License and data
 

@@ -13,13 +13,21 @@ import pandas as pd
 import yaml
 
 from src.data import PROJECT_ROOT, load_feature_lists
-from src.predict.explain import explain
+from src.predict.explain import explain, model_inputs
 
 MODEL_DIR = PROJECT_ROOT / "models"
 _schema = yaml.safe_load((PROJECT_ROOT / "config" / "feature_schema.yaml").read_text(encoding="utf-8"))
 FEATURES = _schema["features"]
 LAB_FEATURES = _schema["lab_features"]
 QUESTIONNAIRE, LABS = load_feature_lists()
+
+# Skipping any of these noticeably lowers the share of high-risk people the model catches.
+# With up to two skipped it still catches about 70%; see reports/model_design.md.
+KEY_QUESTIONS = [
+    "Family_History", "BRCA_Mutation", "Breast_Density", "Previous_Radiation_Exposure", "Menopausal_Status",
+    "Hormone_Replacement_Therapy", "Smoking_Status", "Alcohol_Intake", "Physical_Activity",
+]
+MAX_SKIPPED_KEY_QUESTIONS = 2
 
 
 @lru_cache(maxsize=None)
@@ -51,7 +59,8 @@ def predict(input_dict: dict) -> dict:
     """Return the predicted level, class scores, which model was used and why.
 
     Every questionnaire feature must be a key; its value may be None. Lab features are
-    optional. ``ignored_labs`` lists lab values that were given but not used, and
+    optional. ``skipped_key`` lists unanswered key questions, and ``reliable`` is False when
+    there are too many of them to trust the prediction. ``ignored_labs`` lists lab values that were given but not used, and
     ``factors`` lists how each answer moved the result (see ``explain``).
     """
     for name in FEATURES:
@@ -66,11 +75,16 @@ def predict(input_dict: dict) -> dict:
     columns = QUESTIONNAIRE + (LABS if use_labs else [])
     model = load_model(name)
     frame = pd.DataFrame([{**row, **labs}])[columns]
-    scores = dict(zip(model.classes_, map(float, model.predict_proba(frame)[0])))
+    average = load_metrics()[name]["average_inputs"]
+    probabilities = model.named_steps["clf"].predict_proba([model_inputs(model, frame, average)])[0]
+    scores = dict(zip(model.classes_, map(float, probabilities)))
+    skipped_key = [n for n in KEY_QUESTIONS if pd.isna(row[n])]
     return {
-        "prediction": str(model.predict(frame)[0]),
+        "prediction": str(max(scores, key=scores.get)),
         "scores": scores,
         "model": name,
+        "skipped_key": skipped_key,
+        "reliable": len(skipped_key) <= MAX_SKIPPED_KEY_QUESTIONS,
         "ignored_labs": [] if use_labs else given,
-        "factors": explain(model, frame, load_metrics()[name]["average_inputs"]),
+        "factors": explain(model, frame, average),
     }

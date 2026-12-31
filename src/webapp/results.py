@@ -74,6 +74,11 @@ def result_card(caption: str, level: str, names: dict, levels: list[str] = LEVEL
             f'<div class="bc-scale">{scale}</div></div>')
 
 
+def notice_card(title: str, text: str) -> str:
+    return (f'<div class="bc-card Not"><div class="lvl" style="font-size:1.6rem">{escape(title)}</div>'
+            f'<div class="cap">{escape(text)}</div></div>')
+
+
 def percent(score: float) -> str:
     """Never show a flat 0% or 100%, because the model is never certain."""
     return "&gt;99%" if score > 0.99 else "&lt;1%" if score < 0.01 else f"{score:.0%}"

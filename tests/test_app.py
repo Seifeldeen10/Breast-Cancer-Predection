@@ -33,8 +33,21 @@ def start(app, gender="Female"):
     field(app, "Gender").set_value(gender)
 
 
-def go_to_result(app):
+# The key questions, answered without risk factors.
+KEY_ANSWERS = {
+    "Menopausal_Status": "Pre", "Hormone_Replacement_Therapy": "No", "Family_History": "No", "BRCA_Mutation": "No",
+    "Previous_Radiation_Exposure": "No", "Breast_Density": "B", "Smoking_Status": "Never", "Alcohol_Intake": "None",
+    "Physical_Activity": "Moderate",
+}
+
+
+def go_to_result(app, **changes):
+    """Answer the key questions on the way. A change to None skips that question."""
+    for name, value in changes.items():
+        assert name in KEY_ANSWERS, name
     while app.session_state.step < 5:
+        for name in shown(app) & KEY_ANSWERS.keys():
+            field(app, name).set_value({**KEY_ANSWERS, **changes}[name])
         press(app, "next")
 
 
@@ -65,14 +78,11 @@ def test_every_question_can_be_reached(app):
 
 def test_result_explains_answers(app):
     start(app)
-    press(app, "next")
-    press(app, "next")
-    field(app, "Family_History").set_value("Yes")
-    go_to_result(app)
+    go_to_result(app, Family_History="Yes")
     text = page_text(app)
     assert "Family history of breast cancer" in text
     assert "Raised risk strongly" in text
-    assert "Questions left empty: 21" in text
+    assert "less reliable because you skipped" not in text
 
 
 def test_both_answers_are_shown(app):
@@ -80,14 +90,31 @@ def test_both_answers_are_shown(app):
     go_to_result(app)
     assert TEXT["en"]["not_high_note"] in page_text(app)
     press(app, "edit")
-    press(app, "next")
-    press(app, "next")
-    field(app, "Family_History").set_value("Yes")
-    field(app, "BRCA_Mutation").set_value("Yes")
-    go_to_result(app)
+    go_to_result(app, Family_History="Yes", BRCA_Mutation="Yes")
     text = page_text(app)
     assert '<div class="bc-card High">' in text
     assert TEXT["en"]["not_high_note"] not in text
+
+def test_two_skipped_key_questions_still_give_a_result(app):
+    start(app)
+    go_to_result(app, BRCA_Mutation=None, Breast_Density=None)
+    text = page_text(app)
+    assert '<div class="bc-card Not high">' in text
+    assert "you skipped: BRCA gene mutation, Breast density on a mammogram" in text
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_too_many_skipped_key_questions_give_no_level(app, lang):
+    start(app)
+    go_to_result(app, BRCA_Mutation=None, Breast_Density=None, Family_History=None)
+    app.get("button_group")[0].set_value(lang).run()
+    text = page_text(app)
+    assert TEXT[lang]["not_enough"] in text
+    assert TEXT[lang]["answer_more"].format(n=1) in text
+    assert TEXT[lang]["predicted"] not in text
+    press(app, "edit")
+    assert "Family_History" in shown(app)
+
 
 def test_answers_survive_going_back_and_changing_language(app):
     start(app)
@@ -136,7 +163,9 @@ def test_men_skip_reproductive_questions(app):
 @pytest.mark.parametrize("complete", [True, False])
 def test_lab_values(app, complete):
     start(app)
-    for _ in range(4):
+    while app.session_state.step < 4:
+        for name in shown(app) & KEY_ANSWERS.keys():
+            field(app, name).set_value(KEY_ANSWERS[name])
         press(app, "next")
     names = list(LAB_CONFIG) if complete else ["CEA_Level"]
     for name in names:

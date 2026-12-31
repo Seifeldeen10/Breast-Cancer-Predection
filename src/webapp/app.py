@@ -15,7 +15,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data import load_feature_lists  # noqa: E402
-from src.predict.predict import predict  # noqa: E402
+from src.predict.predict import MAX_SKIPPED_KEY_QUESTIONS, predict  # noqa: E402
 from src.webapp.detection import detection_section  # noqa: E402
 from src.webapp.detection_text import DETECTION_TEXT, SECTIONS  # noqa: E402
 from src.webapp.form_config import (  # noqa: E402
@@ -23,7 +23,7 @@ from src.webapp.form_config import (  # noqa: E402
     apply_skipped_answers, calculate_bmi, format_form_payload,
 )
 from src.webapp.i18n import LANGUAGES, TEXT, field_help, field_label, option_label  # noqa: E402
-from src.webapp.results import CSS, RTL_CSS, factor_chart, result_card, score_bars, stepper  # noqa: E402
+from src.webapp.results import CSS, RTL_CSS, factor_chart, notice_card, result_card, score_bars, stepper  # noqa: E402
 
 STEP_FIELDS = [
     ["Age", "Gender", "Height_cm", "Weight_kg"],
@@ -164,11 +164,30 @@ def factor_text(factor: str, payload: dict) -> tuple[str, str]:
     return field_label(factor, lang), option_label(factor, str(payload[factor]), lang)
 
 
+def result_buttons(edit_step: int = 0) -> None:
+    edit, again = st.columns(2)
+    edit.button(t["edit"], on_click=go_to, args=(edit_step,), width="stretch", key="edit",
+                type="primary" if edit_step else "secondary")
+    again.button(t["restart"], on_click=restart, width="stretch", key="restart")
+
+
+def not_enough_answers(skipped: list[str]) -> None:
+    """Shown instead of a level when too many key questions were skipped."""
+    st.html(notice_card(t["not_enough"], t["not_enough_note"]))
+    needed = len(skipped) - MAX_SKIPPED_KEY_QUESTIONS
+    st.write(t["answer_more"].format(n=needed))
+    st.markdown("\n".join(f"- {field_label(f, lang)}" for f in skipped))
+    result_buttons(next(i for i, fields in enumerate(STEP_FIELDS) if set(fields) & set(skipped)))
+
+
 def result_step() -> None:
     payload = format_form_payload({
         **{f: None for f in QUESTIONNAIRE}, **apply_skipped_answers(answers)})
     male = payload["Gender"] == "Male"
     result = predict(payload)
+    if not result["reliable"]:
+        not_enough_answers(result["skipped_key"])
+        return
     level = result["prediction"]
 
     st.html(result_card(t["predicted"], level, t["levels"]))
@@ -194,17 +213,12 @@ def result_step() -> None:
     st.html(score_bars(result["scores"], level, t["levels"]))
     st.caption(t["scores_note"])
 
-    # Height and weight stand in for BMI, and men are not asked about menstruation.
-    not_asked = {"BMI", "Age_First_Menstruation"} if male else {"BMI"}
-    blank = sum(payload[f] is None for f in QUESTIONNAIRE if f not in not_asked)
-    if blank:
-        st.warning(t["blank"].format(n=blank))
+    if result["skipped_key"]:
+        names = "، " if lang == "ar" else ", "
+        st.warning(t["skipped_key"].format(fields=names.join(field_label(f, lang) for f in result["skipped_key"])))
     if result["ignored_labs"]:
         st.warning(t["ignored_labs"])
-
-    edit, again = st.columns(2)
-    edit.button(t["edit"], on_click=go_to, args=(0,), width="stretch", key="edit")
-    again.button(t["restart"], on_click=restart, width="stretch", key="restart")
+    result_buttons()
 
 
 # --- Page -------------------------------------------------------------------------

@@ -44,7 +44,10 @@ TEXT = {
         "raised": "Raised risk",
         "strength": ["slightly", "moderately", "strongly"],
         "no_factors": "None of your answers moved the result noticeably away from the average.",
-        "blank": "Questions left empty: {n}. Answering more gives a better prediction.",
+        "skipped_key": "This result is less reliable because you skipped: {fields}",
+        "not_enough": "Not enough answers",
+        "not_enough_note": "Too many important questions were skipped, so the model cannot give a reliable result.",
+        "answer_more": "Answer at least {n} of these to see a result:",
         "ignored_labs": "Some lab values were missing, so the ones you entered were not used.",
         "male_warning": "The dataset has very few men (248 of 30,000), so results for men are less reliable.",
         "disclaimer": "Disclaimer: this research prototype learned synthetic labels from the BCRSD_30K dataset. It is "
@@ -92,7 +95,10 @@ TEXT = {
         "raised": "رفع الخطر",
         "strength": ["بشكل طفيف", "بشكل متوسط", "بشكل قوي"],
         "no_factors": "لم تُبعد أيٌّ من إجاباتك النتيجة عن المتوسط بشكل ملحوظ.",
-        "blank": "عدد الأسئلة المتروكة فارغة: {n}. كلما زادت الإجابات تحسّن التوقع.",
+        "skipped_key": "هذه النتيجة أقل موثوقية لأنك لم تُجب عن: {fields}",
+        "not_enough": "الإجابات غير كافية",
+        "not_enough_note": "لم تُجب عن عدد كبير من الأسئلة المهمة، لذلك لا يستطيع النموذج تقديم نتيجة موثوقة.",
+        "answer_more": "عدد الأسئلة المطلوب الإجابة عنها من القائمة التالية لعرض النتيجة: {n} على الأقل",
         "ignored_labs": "بعض نتائج التحاليل ناقصة، لذلك لم تُستخدم القيم التي أدخلتها.",
         "male_warning": "تحتوي البيانات على عدد قليل جدًا من الرجال (248 من 30,000)، لذا فالنتائج الخاصة بهم أقل موثوقية.",
         "disclaimer": "إخلاء مسؤولية: تعلّم هذا النموذج البحثي من تصنيفات اصطناعية في بيانات BCRSD_30K. وهو ليس تقديرًا "

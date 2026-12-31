@@ -93,3 +93,22 @@ def test_higher_risk_profile_scores_higher():
     low = predict({**base, "Age": 30, "Family_History": "No", "BRCA_Mutation": "No"})
     high = predict({**base, "Age": 75, "Family_History": "Yes", "BRCA_Mutation": "Yes"})
     assert high["scores"]["High"] > low["scores"]["High"]
+
+
+def test_skipping_a_question_is_not_the_same_as_answering_no():
+    """Regression test: a skipped answer used to count as the most common one, usually "No"."""
+    from src.predict.predict import KEY_QUESTIONS, predict
+    base = {k: None for k in load_schema()}
+    for name in ("Family_History", "BRCA_Mutation"):
+        no, skipped, yes = (predict({**base, name: v})["scores"]["High"] for v in ("No", None, "Yes"))
+        assert no < skipped < yes
+    result = predict(base)
+    assert result["skipped_key"] == KEY_QUESTIONS and not result["reliable"]
+
+
+def test_complete_answers_match_the_plain_model(dataset_df):
+    """Filling skipped answers must not change anything when no answer was skipped."""
+    from src.predict.predict import QUESTIONNAIRE, load_model, predict
+    rows = dataset_df[QUESTIONNAIRE].dropna().head(20)
+    expected = load_model("questionnaire").predict(rows)
+    assert [predict(r)["prediction"] for r in rows.to_dict("records")] == list(expected)
