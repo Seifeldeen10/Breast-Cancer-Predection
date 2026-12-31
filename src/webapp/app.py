@@ -23,7 +23,7 @@ from src.webapp.form_config import (  # noqa: E402
     apply_skipped_answers, calculate_bmi, format_form_payload,
 )
 from src.webapp.i18n import LANGUAGES, TEXT, field_help, field_label, option_label  # noqa: E402
-from src.webapp.results import CSS, RTL_CSS, factor_chart, notice_card, result_card, score_bars, stepper  # noqa: E402
+from src.webapp.results import CSS, RTL_CSS, factor_chart, notice_card, result_card, stepper  # noqa: E402
 
 STEP_FIELDS = [
     ["Age", "Gender", "Height_cm", "Weight_kg"],
@@ -208,10 +208,6 @@ def result_step() -> None:
         st.html(factor_chart(factors, t["lowered"], t["raised"], t["strength"]))
     else:
         st.write(t["no_factors"])
-
-    st.subheader(t["scores"], anchor=False)
-    st.html(score_bars(result["scores"], level, t["levels"]))
-    st.caption(t["scores_note"])
 
     if result["skipped_key"]:
         names = "، " if lang == "ar" else ", "

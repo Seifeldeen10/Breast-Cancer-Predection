@@ -48,7 +48,7 @@ The two sections answer different questions, so their accuracy should not be com
 
 1. The user answers questions about themselves, their reproductive and medical history, and their lifestyle. BMI is calculated, and questions that do not apply are skipped.
 2. If all five lab values are entered, the **lab model** is used. Otherwise the **questionnaire model** is used, so missing lab values are never guessed.
-3. The app shows the risk level, what influenced it and the score for each level.
+3. The app shows the risk level and what influenced it. Neither section shows the model's score, because a figure such as "99%" could be mistaken for a real chance of cancer.
 
 Inputs are processed in memory and are not saved.
 

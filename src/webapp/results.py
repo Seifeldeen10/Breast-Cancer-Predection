@@ -1,4 +1,4 @@
-"""HTML for the progress steps, risk card, score bars and explanation chart.
+"""HTML for the progress steps, result card and explanation chart.
 
 Layout uses logical properties (inline-start/end), so it mirrors itself in Arabic.
 """
@@ -46,11 +46,6 @@ CSS = """<style>
 .bc-head {display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 14px; font-size: .87rem; color: #51444c;}
 .bc-head div {display: flex; justify-content: space-between; grid-column: 2;}
 .bc-head i {display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-inline-end: 6px;}
-.bc-score {display: grid; grid-template-columns: 90px 1fr 56px; gap: 12px; align-items: center; padding: 5px 0; color: #231a20;}
-.bc-score .track {height: 12px; border-radius: 4px; background: #f0eaed;}
-.bc-score .track b {display: block; height: 100%; border-radius: 4px; background: #b9a7b1;}
-.bc-score.on {font-weight: 700;}
-.bc-score.on .track b {background: #a8326e;}
 </style>"""
 
 RTL_CSS = """<style>
@@ -77,18 +72,6 @@ def result_card(caption: str, level: str, names: dict, levels: list[str] = LEVEL
 def notice_card(title: str, text: str) -> str:
     return (f'<div class="bc-card Not"><div class="lvl" style="font-size:1.6rem">{escape(title)}</div>'
             f'<div class="cap">{escape(text)}</div></div>')
-
-
-def percent(score: float) -> str:
-    """Never show a flat 0% or 100%, because the model is never certain."""
-    return "&gt;99%" if score > 0.99 else "&lt;1%" if score < 0.01 else f"{score:.0%}"
-
-
-def score_bars(scores: dict, level: str, names: dict, levels: list[str] = LEVELS) -> str:
-    return "".join(
-        f'<div class="bc-score {"on" if key == level else ""}"><span>{escape(names[key])}</span>'
-        f'<div class="track"><b style="width:{scores[key]:.1%}"></b></div><span dir="ltr">{percent(scores[key])}</span></div>'
-        for key in levels)
 
 
 def strength_word(effect: float, words: list[str]) -> str:

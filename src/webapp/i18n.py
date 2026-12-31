@@ -35,8 +35,6 @@ TEXT = {
         "predicted": "Predicted risk level",
         "levels": {"Not high": "Not high", "High": "High"},
         "not_high_note": "\"Not high\" covers both low and moderate risk in the dataset. It does not mean no risk.",
-        "scores": "How strongly the model leans towards each answer",
-        "scores_note": "These are model scores, not your real chance of having cancer.",
         "why": "What influenced this result",
         "why_note": "Compared with the average person in the dataset. Longer bars had more influence. "
                     "This describes how the model works, not medical causes.",
@@ -86,8 +84,6 @@ TEXT = {
         "predicted": "مستوى الخطر المتوقع",
         "levels": {"Not high": "غير مرتفع", "High": "مرتفع"},
         "not_high_note": "تشمل نتيجة «غير مرتفع» مستويي الخطر المنخفض والمتوسط في البيانات، ولا تعني عدم وجود خطر.",
-        "scores": "مدى ميل النموذج إلى كل إجابة",
-        "scores_note": "هذه درجات النموذج، وليست احتمال إصابتك الفعلي بالسرطان.",
         "why": "ما الذي أثّر في هذه النتيجة",
         "why_note": "مقارنةً بمتوسط الأشخاص في البيانات. كلما طال الشريط زاد التأثير. "
                     "يوضح هذا طريقة عمل النموذج، وليس أسبابًا طبية.",

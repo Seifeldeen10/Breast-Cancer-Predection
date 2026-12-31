@@ -23,8 +23,7 @@ DETECTION_TEXT = {
         "lowered": "Points to benign",
         "raised": "Points to malignant",
         "strength": ["(weak)", "(medium)", "(strong)"],
-        "scores": "How strongly the model leans towards each answer",
-        "scores_note": "These are model scores, not real chances. In testing, the model missed about {missed} of cancers.",
+        "missed_note": "In testing, the model missed about {missed} of cancers.",
         "disclaimer": "Disclaimer: this research prototype must not be used to diagnose anyone. Only a doctor can read a "
                       "biopsy result. Data: Breast Cancer Wisconsin (Diagnostic), Wolberg, Mangasarian, Street and "
                       "Street, UCI Machine Learning Repository, CC BY 4.0. Values you enter are not saved.",
@@ -61,8 +60,7 @@ DETECTION_TEXT = {
         "lowered": "يشير إلى حميد",
         "raised": "يشير إلى خبيث",
         "strength": ["بشكل طفيف", "بشكل متوسط", "بشكل قوي"],
-        "scores": "مدى ميل النموذج إلى كل إجابة",
-        "scores_note": "هذه درجات النموذج، وليست احتمالات فعلية. في الاختبار، لم يكتشف النموذج نحو {missed} من حالات السرطان.",
+        "missed_note": "في الاختبار، لم يكتشف النموذج نحو {missed} من حالات السرطان.",
         "disclaimer": "إخلاء مسؤولية: يجب ألا يُستخدم هذا النموذج البحثي لتشخيص أي شخص. الطبيب وحده يستطيع قراءة نتيجة الخزعة. "
                       "البيانات: Breast Cancer Wisconsin (Diagnostic)، Wolberg, Mangasarian, Street and Street، "
                       "UCI Machine Learning Repository، CC BY 4.0. لا تُحفظ القيم التي تدخلها.",

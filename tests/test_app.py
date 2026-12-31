@@ -1,5 +1,7 @@
 """Runs the real Streamlit app without a browser, in both languages."""
 
+import re
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -131,16 +133,27 @@ def test_answers_survive_going_back_and_changing_language(app):
 
 
 def test_same_prediction_in_both_languages(app):
+    def result():
+        """The level's style and the bar lengths, which do not depend on the language."""
+        html = "".join(h.proto.body for h in app.get("html") if "<style>" not in h.proto.body)
+        return re.findall(r'bc-card ([^"]+)"|<b style="width:(\d+%)"', html)
+
     start(app)
-    go_to_result(app)
-    bars = [h.proto.body for h in app.get("html") if "bc-score" in h.proto.body and "<style>" not in h.proto.body][0]
+    go_to_result(app, Family_History="Yes")
+    english = result()
+    assert len(english) > 3
     app.get("button_group")[0].set_value("ar").run()
     assert not app.exception
-    arabic = [h.proto.body for h in app.get("html") if "bc-score" in h.proto.body and "<style>" not in h.proto.body][0]
     assert TEXT["ar"]["predicted"] in page_text(app)
-    for level in ("Not high", "High"):
-        bars = bars.replace(f">{TEXT['en']['levels'][level]}<", f">{TEXT['ar']['levels'][level]}<")
-    assert bars == arabic
+    assert result() == english
+
+
+def test_risk_result_shows_no_percentage(app):
+    """A model score could be mistaken for a real chance of cancer."""
+    start(app)
+    go_to_result(app, Family_History="Yes", BRCA_Mutation="Yes")
+    visible = re.sub(r"<style>.*?</style>|<[^>]+>", " ", page_text(app), flags=re.S)
+    assert "%" not in visible
 
 
 def test_no_births_hides_pregnancy_questions(app):
@@ -195,6 +208,9 @@ def test_tumor_check_shows_each_example(app):
     for number, example in enumerate(load_detection_metrics()["examples"]):
         press(app, f"example{number}")
         assert f"Confirmed diagnosis for this patient: **{example['diagnosis']}**" in page_text(app)
+        # The only percentage shown is how many cancers the model missed in testing.
+        visible = re.sub(r"<style>.*?</style>|<[^>]+>", " ", page_text(app), flags=re.S)
+        assert re.findall(r"\d+%", visible) == ["4%"]
 
 
 def test_tumor_check_measurements_can_be_changed(app):

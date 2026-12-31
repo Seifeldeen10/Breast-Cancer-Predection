@@ -240,8 +240,3 @@ def test_translations_are_complete():
             assert field_label(name, "ar")
     for name, options in CATEGORICAL_OPTIONS.items():
         assert set(options) <= set(AR_OPTIONS[name]), name
-
-
-def test_scores_never_look_certain():
-    from src.webapp.results import percent
-    assert [percent(x) for x in (0.9999, 0.5, 0.0001)] == ["&gt;99%", "50%", "&lt;1%"]

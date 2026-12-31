@@ -4,7 +4,7 @@ import streamlit as st
 
 from src.predict.detect import MEASUREMENTS, detect, load_detection_metrics
 from src.webapp.detection_text import DETECTION_TEXT
-from src.webapp.results import factor_chart, result_card, score_bars
+from src.webapp.results import factor_chart, result_card
 
 LEVELS = ["Benign", "Malignant"]
 state = st.session_state
@@ -48,11 +48,8 @@ def show_result(t: dict) -> None:
     st.caption(t["why_note"])
     factors = [(t["groups"][f["factor"]], t["group_notes"][f["factor"]], f["effect"]) for f in result["factors"]]
     st.html(factor_chart(factors, t["lowered"], t["raised"], t["strength"]))
-
-    st.subheader(t["scores"], anchor=False)
-    st.html(score_bars(result["scores"], prediction, t["levels"], LEVELS))
     missed = 1 - load_detection_metrics()["cross_validation"]["cancers_caught"]
-    st.caption(t["scores_note"].format(missed=f"{missed:.0%}"))
+    st.caption(t["missed_note"].format(missed=f"{missed:.0%}"))
 
 
 def detection_section(lang: str) -> None:
