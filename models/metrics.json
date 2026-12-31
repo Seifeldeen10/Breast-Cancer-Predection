@@ -1,12 +1,11 @@
 {
   "scikit_learn_version": "1.9.1",
   "labels": [
-    "Low",
-    "Moderate",
+    "Not high",
     "High"
   ],
   "test_rows": 6000,
-  "majority_class_accuracy": 0.44,
+  "majority_class_accuracy": 0.75,
   "questionnaire": {
     "selected_model": "logistic_regression",
     "features": [
@@ -93,46 +92,39 @@
     ],
     "cross_validation": {
       "logistic_regression": {
-        "accuracy": 0.63475,
-        "macro_f1": 0.6262801028572136,
-        "macro_f1_std": 0.005120050068308821
+        "accuracy": 0.8149166666666666,
+        "macro_f1": 0.77514293573625,
+        "macro_f1_std": 0.0035070491385624995
       },
       "random_forest": {
-        "accuracy": 0.6162916666666666,
-        "macro_f1": 0.6043798547353135,
-        "macro_f1_std": 0.004360557333878737
+        "accuracy": 0.8232916666666668,
+        "macro_f1": 0.7760812941565136,
+        "macro_f1_std": 0.005420287505458397
       },
       "gradient_boosting": {
-        "accuracy": 0.6227916666666667,
-        "macro_f1": 0.616293489923355,
-        "macro_f1_std": 0.004725630469289966
+        "accuracy": 0.8088749999999999,
+        "macro_f1": 0.7695795222739104,
+        "macro_f1_std": 0.004995774968684875
       }
     },
     "test": {
-      "accuracy": 0.6385,
-      "balanced_accuracy": 0.6338706419029,
-      "macro_f1": 0.6313520928626514,
-      "roc_auc_ovr": 0.8102121530526271,
+      "accuracy": 0.8155,
+      "balanced_accuracy": 0.8081111111111111,
+      "macro_f1": 0.7762493577948952,
+      "roc_auc": 0.8958613333333333,
+      "precision_high": 0.5988928032209361,
       "recall": {
-        "Low": 0.7098484848484848,
-        "Moderate": 0.47043010752688175,
-        "High": 0.7213333333333334
+        "Not high": 0.8228888888888889,
+        "High": 0.7933333333333333
       },
       "confusion_matrix": [
         [
-          1874,
-          676,
-          90
+          3703,
+          797
         ],
         [
-          575,
-          875,
-          410
-        ],
-        [
-          78,
-          340,
-          1082
+          310,
+          1190
         ]
       ]
     }
@@ -233,46 +225,39 @@
     ],
     "cross_validation": {
       "logistic_regression": {
-        "accuracy": 0.8742916666666666,
-        "macro_f1": 0.869003555286889,
-        "macro_f1_std": 0.0026741444400715645
+        "accuracy": 0.9285,
+        "macro_f1": 0.9086544338893328,
+        "macro_f1_std": 0.003872801415595949
       },
       "random_forest": {
-        "accuracy": 0.8784583333333333,
-        "macro_f1": 0.873840717696235,
-        "macro_f1_std": 0.0029836368775849023
+        "accuracy": 0.9285416666666666,
+        "macro_f1": 0.908088188702197,
+        "macro_f1_std": 0.003563847022631635
       },
       "gradient_boosting": {
-        "accuracy": 0.8775000000000001,
-        "macro_f1": 0.8724863489586948,
-        "macro_f1_std": 0.003302625419912631
+        "accuracy": 0.9250833333333333,
+        "macro_f1": 0.9048591382675804,
+        "macro_f1_std": 0.004632600235465133
       }
     },
     "test": {
-      "accuracy": 0.8805,
-      "balanced_accuracy": 0.8743071032909743,
-      "macro_f1": 0.8744282920935754,
-      "roc_auc_ovr": 0.9658210076911167,
+      "accuracy": 0.9275,
+      "balanced_accuracy": 0.9285555555555556,
+      "macro_f1": 0.9078079626439277,
+      "roc_auc": 0.9849561481481481,
+      "precision_high": 0.80833815865663,
       "recall": {
-        "Low": 0.9178030303030303,
-        "Moderate": 0.8397849462365592,
-        "High": 0.8653333333333333
+        "Not high": 0.9264444444444444,
+        "High": 0.9306666666666666
       },
       "confusion_matrix": [
         [
-          2423,
-          217,
-          0
+          4169,
+          331
         ],
         [
-          143,
-          1562,
-          155
-        ],
-        [
-          0,
-          202,
-          1298
+          104,
+          1396
         ]
       ]
     }

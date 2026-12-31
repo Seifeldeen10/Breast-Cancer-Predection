@@ -126,9 +126,9 @@ def test_unknown_and_missing_values_handled():
 
     assert isinstance(result, dict)
     assert "prediction" in result
-    assert result["prediction"] in ["Low", "Moderate", "High"]
+    assert result["prediction"] in ["Not high", "High"]
     assert "scores" in result
-    assert len(result["scores"]) == 3
+    assert len(result["scores"]) == 2
 
     # Test Alcohol_Intake set to None (frequent missing value in training set)
     valid_sample = {
@@ -159,7 +159,7 @@ def test_unknown_and_missing_values_handled():
         "Previous_Radiation_Exposure": "No",
     }
     result_missing_alcohol = predict(valid_sample)
-    assert result_missing_alcohol["prediction"] in ["Low", "Moderate", "High"]
+    assert result_missing_alcohol["prediction"] in ["Not high", "High"]
 
 
 def test_prediction_works_with_new_form():
@@ -178,9 +178,9 @@ def test_prediction_works_with_new_form():
     result = predict(formatted)
 
     assert isinstance(result, dict)
-    assert result["prediction"] in ["Low", "Moderate", "High"]
+    assert result["prediction"] in ["Not high", "High"]
     assert isinstance(result["scores"], dict)
-    assert set(result["scores"].keys()) == {"High", "Low", "Moderate"}
+    assert set(result["scores"].keys()) == {"Not high", "High"}
     total_score = sum(result["scores"].values())
     assert pytest.approx(total_score, rel=1e-3) == 1.0
 
@@ -240,3 +240,8 @@ def test_translations_are_complete():
             assert field_label(name, "ar")
     for name, options in CATEGORICAL_OPTIONS.items():
         assert set(options) <= set(AR_OPTIONS[name]), name
+
+
+def test_scores_never_look_certain():
+    from src.webapp.results import percent
+    assert [percent(x) for x in (0.9999, 0.5, 0.0001)] == ["&gt;99%", "50%", "&lt;1%"]

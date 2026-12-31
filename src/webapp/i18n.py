@@ -33,8 +33,9 @@ TEXT = {
         "missing": "Please fill in: {fields}",
         "bmi": "Your BMI is {bmi}",
         "predicted": "Predicted risk level",
-        "levels": {"Low": "Low", "Moderate": "Moderate", "High": "High"},
-        "scores": "How strongly the model leans towards each level",
+        "levels": {"Not high": "Not high", "High": "High"},
+        "not_high_note": "\"Not high\" covers both low and moderate risk in the dataset. It does not mean no risk.",
+        "scores": "How strongly the model leans towards each answer",
         "scores_note": "These are model scores, not your real chance of having cancer.",
         "why": "What influenced this result",
         "why_note": "Compared with the average person in the dataset. Longer bars had more influence. "
@@ -80,8 +81,9 @@ TEXT = {
         "missing": "يرجى إكمال: {fields}",
         "bmi": "مؤشر كتلة الجسم: {bmi}",
         "predicted": "مستوى الخطر المتوقع",
-        "levels": {"Low": "منخفض", "Moderate": "متوسط", "High": "مرتفع"},
-        "scores": "مدى ميل النموذج إلى كل مستوى",
+        "levels": {"Not high": "غير مرتفع", "High": "مرتفع"},
+        "not_high_note": "تشمل نتيجة «غير مرتفع» مستويي الخطر المنخفض والمتوسط في البيانات، ولا تعني عدم وجود خطر.",
+        "scores": "مدى ميل النموذج إلى كل إجابة",
         "scores_note": "هذه درجات النموذج، وليست احتمال إصابتك الفعلي بالسرطان.",
         "why": "ما الذي أثّر في هذه النتيجة",
         "why_note": "مقارنةً بمتوسط الأشخاص في البيانات. كلما طال الشريط زاد التأثير. "

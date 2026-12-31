@@ -26,7 +26,7 @@ def test_predict_valid_input():
     assert isinstance(result, dict)
     assert "prediction" in result and "scores" in result
     assert isinstance(result["scores"], dict)
-    assert set(result["scores"]) == {"Low", "Moderate", "High"}
+    assert set(result["scores"]) == {"Not high", "High"}
     assert result["model"] == "questionnaire"
 
 def test_predict_missing_required_feature():

@@ -4,7 +4,7 @@ import pytest
 from sklearn.metrics import accuracy_score, recall_score
 from sklearn.model_selection import train_test_split
 
-from src.data import TARGET, load_feature_lists
+from src.data import TARGET, load_feature_lists, risk_label
 from src.predict.predict import load_metrics, load_model
 from src.webapp.form_config import BINARY_CONFIG, LAB_CONFIG, MULTI_CAT_CONFIG, NUMERIC_CONFIG
 
@@ -28,6 +28,7 @@ def test_form_asks_for_every_model_input():
 def test_reported_metrics_match_saved_model(name, dataset_df):
     y = dataset_df[TARGET]
     _, X_test, _, y_test = train_test_split(dataset_df, y, test_size=0.2, random_state=42, stratify=y)
+    y_test = risk_label(y_test)
     pred = load_model(name).predict(X_test[EXPECTED[name]])
     reported = load_metrics()[name]["test"]
     assert accuracy_score(y_test, pred) == pytest.approx(reported["accuracy"], abs=1e-6)

@@ -1,4 +1,4 @@
-"""Streamlit app: a step-by-step questionnaire, then a risk level with an explanation.
+"""Streamlit app with two sections: a risk questionnaire and a tumor check.
 
 Available in English and Arabic. Answers stay in the browser session and are not saved.
 Run with: streamlit run src/webapp/app.py
@@ -16,12 +16,14 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.data import load_feature_lists  # noqa: E402
 from src.predict.predict import predict  # noqa: E402
+from src.webapp.detection import detection_section  # noqa: E402
+from src.webapp.detection_text import DETECTION_TEXT, SECTIONS  # noqa: E402
 from src.webapp.form_config import (  # noqa: E402
     BINARY_CONFIG, LAB_CONFIG, MULTI_CAT_CONFIG, NUMERIC_CONFIG, REQUIRED_FIELDS,
     apply_skipped_answers, calculate_bmi, format_form_payload,
 )
 from src.webapp.i18n import LANGUAGES, TEXT, field_help, field_label, option_label  # noqa: E402
-from src.webapp.results import CSS, RTL_CSS, factor_chart, level_card, score_bars, stepper  # noqa: E402
+from src.webapp.results import CSS, RTL_CSS, factor_chart, result_card, score_bars, stepper  # noqa: E402
 
 STEP_FIELDS = [
     ["Age", "Gender", "Height_cm", "Weight_kg"],
@@ -35,10 +37,11 @@ STEP_FIELDS = [
 RESULT_STEP = len(STEP_FIELDS)
 QUESTIONNAIRE, _ = load_feature_lists()
 
-st.set_page_config(page_title="Breast Cancer Risk Prototype", page_icon="🧬", layout="centered")
+st.set_page_config(page_title="Breast Cancer ML Prototype", page_icon="🧬", layout="centered")
 state = st.session_state
 state.setdefault("step", 0)
 state.setdefault("answers", {})
+state.setdefault("section", "risk")
 answers = state.answers
 
 
@@ -70,6 +73,13 @@ lang = st.segmented_control(
 ) or "en"
 t = TEXT[lang]
 st.html(CSS + (RTL_CSS if lang == "ar" else ""))
+section_key = f"section:{lang}"
+if section_key not in state:
+    state[section_key] = state.section
+state.section = st.segmented_control(
+    "Section", list(SECTIONS[lang])[::-1 if lang == "ar" else 1], format_func=SECTIONS[lang].get, key=section_key,
+    label_visibility="collapsed", width="stretch",
+) or state.section
 
 
 # --- Questions --------------------------------------------------------------------
@@ -161,7 +171,9 @@ def result_step() -> None:
     result = predict(payload)
     level = result["prediction"]
 
-    st.html(level_card(t["predicted"], level, t["levels"]))
+    st.html(result_card(t["predicted"], level, t["levels"]))
+    if level != "High":
+        st.caption(t["not_high_note"])
     if male:
         st.warning(t["male_warning"])
 
@@ -196,6 +208,11 @@ def result_step() -> None:
 
 
 # --- Page -------------------------------------------------------------------------
+if state.section == "detection":
+    st.title(DETECTION_TEXT[lang]["title"], anchor=False)
+    detection_section(lang)
+    st.stop()
+
 st.title(t["title"], anchor=False)
 if state.step == 0:
     st.write(t["intro"])

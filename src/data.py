@@ -9,6 +9,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = PROJECT_ROOT / "data" / "raw" / "BCRSD_30K.csv"
 FEATURES_PATH = PROJECT_ROOT / "config" / "pre_risk_features.yaml"
 TARGET = "Breast_Cancer_Risk"
+# The models answer one question: is this profile high risk or not?
+LABELS = ["Not high", "High"]
 
 # pandas treats the text "None" as missing by default. In this dataset "None" is a
 # real answer (for example, a non-drinker), so only these markers count as missing.
@@ -24,6 +26,11 @@ def load_dataset() -> pd.DataFrame:
     if not DATA_PATH.exists():
         raise FileNotFoundError(f"Dataset not found at {DATA_PATH}. See the README for the download link.")
     return read_csv(DATA_PATH)
+
+
+def risk_label(levels: pd.Series) -> pd.Series:
+    """Merge the dataset's Low and Moderate levels into "Not high"."""
+    return levels.map({"Low": "Not high", "Moderate": "Not high", "High": "High"})
 
 
 def load_feature_lists() -> tuple[list[str], list[str]]:

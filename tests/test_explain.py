@@ -17,9 +17,9 @@ def effects(**answers):
 
 @pytest.mark.parametrize("labs", [{}, {name: 12 for name in LABS}])
 def test_effects_add_up_to_the_model_score(labs):
-    """All effects together must equal the change in the High-versus-Low log-odds."""
+    """All effects together must equal the change in the log-odds of "High"."""
     def gap(result):
-        return math.log(result["scores"]["High"] / result["scores"]["Low"])
+        return math.log(result["scores"]["High"] / result["scores"]["Not high"])
 
     name = "with_labs" if labs else "questionnaire"
     model, average = load_model(name), load_metrics()[name]["average_inputs"]

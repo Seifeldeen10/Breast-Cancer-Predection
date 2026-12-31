@@ -3,6 +3,8 @@
 * questionnaire: only what the form always asks for.
 * with_labs: the same inputs plus five lab values.
 
+Both predict whether a profile is high risk or not.
+
 Models are compared with cross-validation on the training split. The test split is
 used once, to report the chosen model. Run with: python -m src.train.train_pre_model
 """
@@ -17,16 +19,15 @@ from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassif
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
-    accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score, recall_score, roc_auc_score,
+    accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score,
 )
 from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from src.data import PROJECT_ROOT, TARGET, load_dataset, load_feature_lists
+from src.data import LABELS, PROJECT_ROOT, TARGET, load_dataset, load_feature_lists, risk_label
 
 MODEL_DIR = PROJECT_ROOT / "models"
-LABELS = ["Low", "Moderate", "High"]
 SEED = 42
 # Prefer the simplest model whose macro-F1 is within this margin of the best one.
 TOLERANCE = 0.01
@@ -63,7 +64,8 @@ def evaluate(pipe: Pipeline, X, y) -> dict:
         "accuracy": accuracy_score(y, pred),
         "balanced_accuracy": balanced_accuracy_score(y, pred),
         "macro_f1": f1_score(y, pred, average="macro"),
-        "roc_auc_ovr": roc_auc_score(y, pipe.predict_proba(X), multi_class="ovr"),
+        "roc_auc": roc_auc_score(y == "High", pipe.predict_proba(X)[:, list(pipe.classes_).index("High")]),
+        "precision_high": precision_score(y, pred, pos_label="High"),
         "recall": dict(zip(LABELS, recalls.tolist())),
         "confusion_matrix": confusion_matrix(y, pred, labels=LABELS).tolist(),
     }
@@ -100,6 +102,7 @@ def main() -> None:
     y = df[TARGET]
     X_train, X_test, y_train, y_test = train_test_split(
         df[questionnaire + labs], y, test_size=0.2, random_state=SEED, stratify=y)
+    y_train, y_test = risk_label(y_train), risk_label(y_test)
     metrics = {
         "scikit_learn_version": sklearn.__version__,
         "labels": LABELS,

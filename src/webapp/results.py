@@ -5,19 +5,23 @@ Layout uses logical properties (inline-start/end), so it mirrors itself in Arabi
 
 from html import escape
 
-LEVELS = ["Low", "Moderate", "High"]
-ICONS = {"Low": "✓", "Moderate": "!", "High": "▲"}
+from src.data import LABELS as LEVELS
+
+# "Not high" is shown in a neutral color without a check mark, because it is not an all-clear.
+ICONS = {"Not high": "○", "High": "▲", "Benign": "✓", "Malignant": "▲"}
 
 CSS = """<style>
 .stMain .block-container {font-family: "Source Sans", "Segoe UI", Tahoma, Arial, sans-serif; max-width: 760px;}
+.stMain [class*="st-key-section"] [role="radiogroup"] {flex-wrap: nowrap;}
+.stMain [class*="st-key-section"] button {padding-inline: 8px; min-width: 0;}
 .bc-steps {display: flex; gap: 6px; margin: 4px 0 6px;}
 .bc-steps span {flex: 1; height: 6px; border-radius: 3px; background: #e8dfe4;}
 .bc-steps span.on {background: #a8326e;}
 .bc-stepname {font-size: .9rem; color: #65565f;}
 .bc-card {border-radius: 14px; padding: 20px 24px; border: 1px solid; margin: 8px 0;}
-.bc-card.Low {background: #eef8f0; border-color: #9fd3aa;}
-.bc-card.Moderate {background: #fff7e3; border-color: #ecc566;}
-.bc-card.High {background: #fdefee; border-color: #e9a4a0;}
+.bc-card.Benign {background: #eef8f0; border-color: #9fd3aa;}
+.bc-card.Not {background: #f3f5f9; border-color: #b9c4d6;}
+.bc-card.High, .bc-card.Malignant {background: #fdefee; border-color: #e9a4a0;}
 .bc-card .cap {font-size: .95rem; color: #51444c;}
 .bc-card .lvl {font-size: 2.2rem; font-weight: 700; line-height: 1.3; color: #231a20;}
 .bc-scale {display: flex; gap: 4px; margin-top: 12px;}
@@ -53,7 +57,7 @@ RTL_CSS = """<style>
 .stMain .block-container {direction: rtl; text-align: right;}
 .stMain [data-testid="stHeading"] *, .stMain [data-testid="stMarkdown"] *,
 .stMain [data-testid="stCaptionContainer"] *, .stMain [data-testid="stAlert"] * {text-align: right;}
-.stMain .st-key-lang [role="radiogroup"], .stMain .st-key-lang [data-testid="stButtonGroup"] {direction: ltr;}
+.stMain [data-testid="stButtonGroup"], .stMain [data-testid="stButtonGroup"] [role="radiogroup"] {direction: ltr;}
 </style>"""
 
 
@@ -62,19 +66,24 @@ def stepper(names: list[str], current: int, caption: str) -> str:
     return f'<div class="bc-steps" aria-hidden="true">{dots}</div><div class="bc-stepname">{escape(caption)}</div>'
 
 
-def level_card(caption: str, level: str, names: dict) -> str:
+def result_card(caption: str, level: str, names: dict, levels: list[str] = LEVELS) -> str:
     scale = "".join(
-        f'<div class="{"on" if key == level else ""}"><i></i>{escape(names[key])}</div>' for key in LEVELS)
+        f'<div class="{"on" if key == level else ""}"><i></i>{escape(names[key])}</div>' for key in levels)
     return (f'<div class="bc-card {level}"><div class="cap">{escape(caption)}</div>'
             f'<div class="lvl"><span aria-hidden="true">{ICONS[level]}</span> {escape(names[level])}</div>'
             f'<div class="bc-scale">{scale}</div></div>')
 
 
-def score_bars(scores: dict, level: str, names: dict) -> str:
+def percent(score: float) -> str:
+    """Never show a flat 0% or 100%, because the model is never certain."""
+    return "&gt;99%" if score > 0.99 else "&lt;1%" if score < 0.01 else f"{score:.0%}"
+
+
+def score_bars(scores: dict, level: str, names: dict, levels: list[str] = LEVELS) -> str:
     return "".join(
         f'<div class="bc-score {"on" if key == level else ""}"><span>{escape(names[key])}</span>'
-        f'<div class="track"><b style="width:{scores[key]:.1%}"></b></div><span>{scores[key]:.0%}</span></div>'
-        for key in LEVELS)
+        f'<div class="track"><b style="width:{scores[key]:.1%}"></b></div><span dir="ltr">{percent(scores[key])}</span></div>'
+        for key in levels)
 
 
 def strength_word(effect: float, words: list[str]) -> str:
@@ -83,7 +92,7 @@ def strength_word(effect: float, words: list[str]) -> str:
 
 
 def factor_chart(factors: list[tuple], lowered: str, raised: str, words: list[str]) -> str:
-    """Bars grow from a center line: lowered risk on one side, raised risk on the other."""
+    """Bars grow from a center line: effects that lowered the score on one side, raised on the other."""
     longest = max(abs(effect) for *_, effect in factors)
     # Keep a set of small effects looking small instead of stretching them to full width.
     scale = max(longest, 2.0)

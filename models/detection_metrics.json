@@ -1,0 +1,115 @@
+{
+  "scikit_learn_version": "1.9.1",
+  "samples": 569,
+  "test_rows": 114,
+  "majority_class_accuracy": 0.631578947368421,
+  "cross_validation": {
+    "accuracy": 0.9703296703296703,
+    "cancers_caught": 0.9605882352941175,
+    "roc_auc": 0.9913209494324048
+  },
+  "test": {
+    "accuracy": 0.9912280701754386,
+    "cancers_caught": 0.9761904761904762,
+    "roc_auc": 0.9970238095238095,
+    "confusion_matrix": [
+      [
+        72,
+        0
+      ],
+      [
+        1,
+        41
+      ]
+    ]
+  },
+  "ranges": {
+    "radius": [
+      7.93,
+      36.04
+    ],
+    "texture": [
+      12.02,
+      49.54
+    ],
+    "perimeter": [
+      50.41,
+      251.2
+    ],
+    "area": [
+      185.2,
+      4254.0
+    ],
+    "smoothness": [
+      0.07117,
+      0.2226
+    ],
+    "compactness": [
+      0.02729,
+      1.058
+    ],
+    "concavity": [
+      0.0,
+      1.252
+    ],
+    "concave_points": [
+      0.0,
+      0.291
+    ],
+    "symmetry": [
+      0.1565,
+      0.6638
+    ],
+    "fractal_dimension": [
+      0.05504,
+      0.2075
+    ]
+  },
+  "examples": [
+    {
+      "diagnosis": "Benign",
+      "values": {
+        "radius": 14.62,
+        "texture": 15.38,
+        "perimeter": 94.52,
+        "area": 653.3,
+        "smoothness": 0.1394,
+        "compactness": 0.1364,
+        "concavity": 0.1559,
+        "concave_points": 0.1015,
+        "symmetry": 0.216,
+        "fractal_dimension": 0.07253
+      }
+    },
+    {
+      "diagnosis": "Malignant",
+      "values": {
+        "radius": 17.09,
+        "texture": 33.47,
+        "perimeter": 111.8,
+        "area": 888.3,
+        "smoothness": 0.1851,
+        "compactness": 0.4061,
+        "concavity": 0.4024,
+        "concave_points": 0.1716,
+        "symmetry": 0.3383,
+        "fractal_dimension": 0.1031
+      }
+    },
+    {
+      "diagnosis": "Benign",
+      "values": {
+        "radius": 15.05,
+        "texture": 41.61,
+        "perimeter": 96.69,
+        "area": 705.6,
+        "smoothness": 0.1172,
+        "compactness": 0.1421,
+        "concavity": 0.07003,
+        "concave_points": 0.07763,
+        "symmetry": 0.2196,
+        "fractal_dimension": 0.07675
+      }
+    }
+  ]
+}

@@ -72,5 +72,7 @@ models/*
 !models/risk_questionnaire.joblib
 !models/risk_with_labs.joblib
 !models/metrics.json
+!models/tumor_detection.joblib
+!models/detection_metrics.json
 First Round Of Ammends.txt
  

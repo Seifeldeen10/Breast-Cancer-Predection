@@ -4,6 +4,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.data import PROJECT_ROOT
+from src.predict.detect import load_detection_metrics
+from src.webapp.detection_text import DETECTION_TEXT
 from src.webapp.form_config import LAB_CONFIG
 from src.webapp.i18n import TEXT
 
@@ -73,6 +75,20 @@ def test_result_explains_answers(app):
     assert "Questions left empty: 21" in text
 
 
+def test_both_answers_are_shown(app):
+    start(app)
+    go_to_result(app)
+    assert TEXT["en"]["not_high_note"] in page_text(app)
+    press(app, "edit")
+    press(app, "next")
+    press(app, "next")
+    field(app, "Family_History").set_value("Yes")
+    field(app, "BRCA_Mutation").set_value("Yes")
+    go_to_result(app)
+    text = page_text(app)
+    assert '<div class="bc-card High">' in text
+    assert TEXT["en"]["not_high_note"] not in text
+
 def test_answers_survive_going_back_and_changing_language(app):
     start(app)
     press(app, "next")
@@ -95,8 +111,8 @@ def test_same_prediction_in_both_languages(app):
     assert not app.exception
     arabic = [h.proto.body for h in app.get("html") if "bc-score" in h.proto.body and "<style>" not in h.proto.body][0]
     assert TEXT["ar"]["predicted"] in page_text(app)
-    for en, ar in TEXT["en"]["levels"].items():
-        bars = bars.replace(ar, TEXT["ar"]["levels"][en])
+    for level in ("Not high", "High"):
+        bars = bars.replace(f">{TEXT['en']['levels'][level]}<", f">{TEXT['ar']['levels'][level]}<")
     assert bars == arabic
 
 
@@ -137,3 +153,41 @@ def test_restart_clears_answers(app):
     press(app, "restart")
     assert app.session_state.step == 0
     assert field(app, "Age").value is None
+
+
+# --- Tumor check section ------------------------------------------------------------
+def open_tumor_check(app):
+    app.get("button_group")[1].set_value("detection").run()
+    assert not app.exception
+
+
+def test_tumor_check_shows_each_example(app):
+    open_tumor_check(app)
+    for number, example in enumerate(load_detection_metrics()["examples"]):
+        press(app, f"example{number}")
+        assert f"Confirmed diagnosis for this patient: **{example['diagnosis']}**" in page_text(app)
+
+
+def test_tumor_check_measurements_can_be_changed(app):
+    open_tumor_check(app)
+    texture = next(w for w in app.number_input if w.key.startswith("cell:texture:"))
+    texture.set_value(45.0).run()
+    assert not app.exception
+    assert "You changed this patient's measurements" in page_text(app)
+    app.get("button_group")[0].set_value("ar").run()
+    assert not app.exception
+    assert next(w for w in app.number_input if w.key.startswith("cell:texture:")).value == 45.0
+    assert DETECTION_TEXT["ar"]["changed"] in page_text(app)
+    next(w for w in app.number_input if w.key.startswith("cell:texture:")).set_value(None).run()
+    assert not app.exception
+    assert DETECTION_TEXT["ar"]["incomplete"] in page_text(app)
+
+
+def test_questionnaire_answers_survive_visiting_the_tumor_check(app):
+    start(app)
+    press(app, "next")
+    open_tumor_check(app)
+    app.get("button_group")[1].set_value("risk").run()
+    assert app.session_state.step == 1
+    press(app, "back")
+    assert field(app, "Age").value == 52

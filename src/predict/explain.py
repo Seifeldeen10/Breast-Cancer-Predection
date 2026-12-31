@@ -1,7 +1,7 @@
 """Explain a prediction by how much each answer moved it towards higher risk.
 
-The models are linear, so the gap between the "High" and "Low" scores splits exactly
-into one part per input. Each part is measured against the average training record: a
+The models are linear, so the log-odds of "High" split exactly into one part per
+input. Each part is measured against the average training record: a
 positive effect raised the predicted risk and a negative effect lowered it.
 """
 
@@ -21,8 +21,8 @@ _GROUP_OF = {feature: group for group, members in GROUPS.items() for feature in 
 def input_effects(model, frame: pd.DataFrame, average_inputs) -> pd.Series:
     """Return the effect of every input column, answered or not."""
     preprocess, clf = model.named_steps["preprocess"], model.named_steps["clf"]
-    classes = list(clf.classes_)
-    weights = clf.coef_[classes.index("High")] - clf.coef_[classes.index("Low")]
+    # A two-class model stores one set of weights, which point to the second class.
+    weights = clf.coef_[0] if clf.classes_[1] == "High" else -clf.coef_[0]
     effects = weights * (preprocess.transform(frame)[0] - np.asarray(average_inputs))
 
     # Map each transformed column back to the question it came from.
